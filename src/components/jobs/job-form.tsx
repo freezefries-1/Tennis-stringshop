@@ -2,10 +2,12 @@
 
 import { Fragment, useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
+import Link from "next/link";
 import { Field } from "@/components/ds/field";
 import { Input } from "@/components/ds/input";
 import { Button } from "@/components/ds/button";
 import { Card } from "@/components/ds/card";
+import { Badge } from "@/components/ds/badge";
 import { CustomerPicker, type PickerCustomer } from "./customer-picker";
 import { RacketPicker } from "./racket-picker";
 import { AdditionalRacketsField } from "./additional-rackets-field";
@@ -19,6 +21,8 @@ import { fetchPreviousSetup, fetchSuggestedStringUsage } from "@/app/jobs/action
 import type { PreviousJobSetup } from "@/lib/jobs";
 import type { MachineOption } from "@/lib/machines";
 import type { SuggestedStringUsage } from "@/lib/string-usage";
+import type { SalePaymentStatus } from "@/lib/sales";
+import { SALE_PAYMENT_STATUS_LABEL, SALE_PAYMENT_STATUS_TONE } from "@/components/sales/sale-status";
 import { applyRepeatToValues, type JobFormState, type JobFormValues, type StringLineValues, type StringUsageDefaultsView } from "@/lib/job-form-types";
 
 /** Fills in a still-blank usage field with the suggested length (brief:
@@ -120,6 +124,7 @@ export function JobForm({
   stringUsageDefaults,
   machineOptions,
   submitLabel,
+  linkedSale = null,
 }: {
   mode: "create" | "edit";
   /** The job currently being edited — excluded from the "previous setup"
@@ -137,6 +142,15 @@ export function JobForm({
   stringUsageDefaults: StringUsageDefaultsView;
   machineOptions: MachineOption[];
   submitLabel: string;
+  /** Edit mode only, and only once the job has reached completion — once a
+   * Sale exists, IT is the payment source of truth (resolveJobPaymentStatus
+   * in jobs.ts), so the Payment status/method fields below become a dead
+   * end: editing them here changes nothing the customer or anyone else
+   * ever sees (updateJob now freezes the raw columns to match, but the
+   * real bug was this form implying they still did something). When set,
+   * those fields are replaced with a read-only summary pointing at the
+   * sale instead. */
+  linkedSale?: { id: string; code: string; paymentStatus: SalePaymentStatus; paidCents: number; balanceDueCents: number } | null;
 }) {
   const [state, formAction] = useActionState(action, initialState);
   const [customer, setCustomer] = useState<PickerCustomer | null>(initialCustomer);
@@ -467,30 +481,55 @@ export function JobForm({
                   <Input id="dueOn" type="date" value={values.dueOn} onChange={(e) => patch({ dueOn: e.target.value })} style={{ width: "100%" }} />
                 </Field>
               </div>
-              <Field label="Payment status">
-                <div className="tabs-lite" role="tablist">
-                  {(["unpaid", "partially_paid", "paid"] as const).map((s) => (
-                    <button key={s} type="button" className={"tab-lite" + (values.paymentStatus === s ? " on" : "")} onClick={() => patch({ paymentStatus: s })}>
-                      {s === "unpaid" ? "Unpaid" : s === "partially_paid" ? "Partial" : "Paid"}
-                    </button>
-                  ))}
-                </div>
-              </Field>
-              <Field label="Payment method" htmlFor="paymentMethod">
-                <select
-                  id="paymentMethod"
-                  value={values.paymentMethod}
-                  onChange={(e) => patch({ paymentMethod: e.target.value })}
-                  style={{ height: 38, padding: "0 12px", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", background: "var(--paper-000)", fontFamily: "var(--font-body)", fontSize: 14, width: "100%" }}
-                >
-                  <option value="">—</option>
-                  <option value="paynow">PayNow</option>
-                  <option value="cash">Cash</option>
-                  <option value="transfer">Bank transfer</option>
-                  <option value="card">Card</option>
-                  <option value="other">Other</option>
-                </select>
-              </Field>
+              {linkedSale ? (
+                <Field label="Payment status">
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <Badge tone={SALE_PAYMENT_STATUS_TONE[linkedSale.paymentStatus]} dot>
+                        {SALE_PAYMENT_STATUS_LABEL[linkedSale.paymentStatus]}
+                      </Badge>
+                      <span className="row-s num">
+                        {formatCents(linkedSale.paidCents)} paid
+                        {linkedSale.balanceDueCents > 0 ? `, ${formatCents(linkedSale.balanceDueCents)} due` : ""}
+                      </span>
+                    </div>
+                    <span className="row-s">
+                      Set by the linked sale, not here — go to{" "}
+                      <Link href={`/sales/${linkedSale.id}`} style={{ color: "var(--court-600)", fontWeight: 500 }}>
+                        {linkedSale.code}
+                      </Link>{" "}
+                      to record or correct a payment.
+                    </span>
+                  </div>
+                </Field>
+              ) : (
+                <>
+                  <Field label="Payment status">
+                    <div className="tabs-lite" role="tablist">
+                      {(["unpaid", "partially_paid", "paid"] as const).map((s) => (
+                        <button key={s} type="button" className={"tab-lite" + (values.paymentStatus === s ? " on" : "")} onClick={() => patch({ paymentStatus: s })}>
+                          {s === "unpaid" ? "Unpaid" : s === "partially_paid" ? "Partial" : "Paid"}
+                        </button>
+                      ))}
+                    </div>
+                  </Field>
+                  <Field label="Payment method" htmlFor="paymentMethod">
+                    <select
+                      id="paymentMethod"
+                      value={values.paymentMethod}
+                      onChange={(e) => patch({ paymentMethod: e.target.value })}
+                      style={{ height: 38, padding: "0 12px", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", background: "var(--paper-000)", fontFamily: "var(--font-body)", fontSize: 14, width: "100%" }}
+                    >
+                      <option value="">—</option>
+                      <option value="paynow">PayNow</option>
+                      <option value="cash">Cash</option>
+                      <option value="transfer">Bank transfer</option>
+                      <option value="card">Card</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </Field>
+                </>
+              )}
               <Field label="Machine used" htmlFor="machineId" hint="Optional — can also be set later from the job's own page.">
                 <select
                   id="machineId"

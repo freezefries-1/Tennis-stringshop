@@ -261,8 +261,18 @@ export async function updateJob(id: string, input: JobInput, opts?: { allowStock
           numberOfKnots: input.numberOfKnots ?? null,
           preStretchType: input.preStretchType,
           preStretchPct: input.preStretchType === "machine" ? input.preStretchPct || null : null,
-          paymentStatus: input.paymentStatus,
-          paymentMethod: input.paymentMethod || null,
+          // Once a Sale exists, IT is the payment source of truth (see
+          // resolveJobPaymentStatus) — these two columns are frozen from
+          // that point on and must stay that way, not just be ignored by
+          // display. Without this guard the edit form's now-vestigial
+          // Payment status tabs (job-form.tsx hides them once a Sale is
+          // linked, but the hidden inputs still submit whatever value was
+          // last loaded) could silently drift the raw column even though
+          // nothing ever reads it back — confusing for anyone inspecting
+          // the row directly, and exactly the class of bug that made a job
+          // "look" editable here when the real control is the linked Sale.
+          paymentStatus: existingJob.saleId ? existingJob.paymentStatus : input.paymentStatus,
+          paymentMethod: existingJob.saleId ? existingJob.paymentMethod : input.paymentMethod || null,
           discountCents: input.discountCents,
           finalPriceCents,
           generalNotes: input.generalNotes?.trim() || null,

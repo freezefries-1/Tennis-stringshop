@@ -63,6 +63,7 @@ export default async function EditJobPage({ params }: { params: Promise<{ id: st
           stringUsageDefaults={stringUsageDefaults}
           machineOptions={machineOptions}
           submitLabel="Save changes"
+          linkedSale={job.linkedSale ? { id: job.linkedSale.id, code: job.linkedSale.code, paymentStatus: job.linkedSale.paymentStatus, paidCents: job.linkedSale.paidCents, balanceDueCents: job.linkedSale.balanceDueCents } : null}
         />
       </div>
     </div>
