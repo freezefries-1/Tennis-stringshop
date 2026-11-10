@@ -9,7 +9,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   const initialCustomer = customer ? { id: customer.id, code: customer.code, name: customer.name, phone: customer.phone } : null;
 
   return (
-    <div className="ph-wrap">
+    <div className="rec-wrap">
       <h2 className="ph-title">New sale</h2>
       <PosView initialCustomer={initialCustomer} />
     </div>

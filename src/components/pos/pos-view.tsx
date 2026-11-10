@@ -191,170 +191,174 @@ export function PosView({ initialCustomer }: { initialCustomer: PickerCustomer |
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 720 }}>
-      <PosCustomerPicker
-        selected={customer}
-        onSelect={selectCustomer}
-        query={customerQuery}
-        onQueryChange={setCustomerQuery}
-        quickAddQuery={customerQuickAddQuery}
-        onQuickAddQueryChange={setCustomerQuickAddQuery}
-      />
-      {showWalkInWarning ? (
-        <div className="form-warning">
-          <p>
-            You typed &ldquo;{customerQuery.trim()}&rdquo; in the Customer field but didn&apos;t add them — completing now would record this as a walk-in sale instead, with that name not saved anywhere.
-          </p>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => {
-                setCustomerQuickAddQuery(customerQuery.trim());
-                setShowWalkInWarning(false);
-              }}
-            >
-              Add &ldquo;{customerQuery.trim()}&rdquo; as a customer
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              disabled={saving}
-              onClick={() => {
-                setConfirmedWalkIn(true);
-                setShowWalkInWarning(false);
-                completeSale(false, true);
-              }}
-            >
-              Continue as walk-in sale
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      <Card padding="16px" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div className="lab">Add items</div>
-        <ItemSearch onAdd={addItem} />
-        <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
-          <Field label="Custom item" style={{ flex: "1 1 200px", minWidth: 0 }}>
-            <Input value={customDesc} onChange={(e) => setCustomDesc(e.target.value)} placeholder="e.g. Replacement butt cap" style={{ width: "100%", minWidth: 0 }} />
-          </Field>
-          <Field label="Price" style={{ width: 100, minWidth: 0 }}>
-            <Input type="number" inputMode="decimal" min="0" step="0.01" value={customPrice} onChange={(e) => setCustomPrice(e.target.value)} style={{ width: "100%", minWidth: 0 }} />
-          </Field>
-          <Button type="button" size="sm" variant="secondary" onClick={addCustomItem} disabled={!customDesc.trim()}>
-            Add
-          </Button>
-        </div>
-      </Card>
-
-      <Card padding="16px" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div className="lab">Cart</div>
-        <Cart lines={lines} onChange={setLines} />
-        {shortages && shortages.length > 0 ? (
+    <div className="pos-grid">
+      <div className="pos-main">
+        <PosCustomerPicker
+          selected={customer}
+          onSelect={selectCustomer}
+          query={customerQuery}
+          onQueryChange={setCustomerQuery}
+          quickAddQuery={customerQuickAddQuery}
+          onQuickAddQueryChange={setCustomerQuickAddQuery}
+        />
+        {showWalkInWarning ? (
           <div className="form-warning">
-            <p>Not enough stock for this sale:</p>
-            <ul style={{ margin: "8px 0", paddingLeft: 18 }}>
-              {shortages.map((s, i) => (
-                <li key={i} style={{ fontSize: 13.5 }}>
-                  {s.label}: needed {s.neededQty}
-                  {s.unit === "m" ? "m" : s.unit === "set" ? " sets" : ""}, only {s.availableQty} available
-                </li>
-              ))}
-            </ul>
-            <Button type="button" size="sm" variant="secondary" disabled={saving} onClick={() => completeSale(true)}>
-              Complete anyway (uses more stock than recorded)
+            <p>
+              You typed &ldquo;{customerQuery.trim()}&rdquo; in the Customer field but didn&apos;t add them — completing now would record this as a walk-in sale instead, with that name not saved anywhere.
+            </p>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  setCustomerQuickAddQuery(customerQuery.trim());
+                  setShowWalkInWarning(false);
+                }}
+              >
+                Add &ldquo;{customerQuery.trim()}&rdquo; as a customer
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={saving}
+                onClick={() => {
+                  setConfirmedWalkIn(true);
+                  setShowWalkInWarning(false);
+                  completeSale(false, true);
+                }}
+              >
+                Continue as walk-in sale
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        <Card padding="16px" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div className="lab">Add items</div>
+          <ItemSearch onAdd={addItem} />
+          <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
+            <Field label="Custom item" style={{ flex: "1 1 200px", minWidth: 0 }}>
+              <Input value={customDesc} onChange={(e) => setCustomDesc(e.target.value)} placeholder="e.g. Replacement butt cap" style={{ width: "100%", minWidth: 0 }} />
+            </Field>
+            <Field label="Price" style={{ width: 100, minWidth: 0 }}>
+              <Input type="number" inputMode="decimal" min="0" step="0.01" value={customPrice} onChange={(e) => setCustomPrice(e.target.value)} style={{ width: "100%", minWidth: 0 }} />
+            </Field>
+            <Button type="button" size="sm" variant="secondary" onClick={addCustomItem} disabled={!customDesc.trim()}>
+              Add
             </Button>
           </div>
-        ) : null}
-      </Card>
+        </Card>
 
-      <Card padding="16px" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div className="lab">Discount</div>
-        <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
-          <Field label="Type" style={{ width: 140, minWidth: 0 }}>
-            <select
-              value={discountType}
-              onChange={(e) => setDiscountType(e.target.value as DiscountType | "")}
-              style={{ height: 38, padding: "0 12px", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", background: "var(--paper-000)", fontFamily: "var(--font-body)", fontSize: 14, width: "100%" }}
-            >
-              <option value="">No discount</option>
-              <option value="fixed">Fixed amount</option>
-              <option value="percent">Percent</option>
-            </select>
-          </Field>
-          {discountType ? (
-            <Field label={discountType === "percent" ? "Percent" : "Amount"} style={{ width: 100, minWidth: 0 }}>
-              <Input type="number" inputMode="decimal" min="0" step={discountType === "percent" ? "1" : "0.01"} value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} suffix={discountType === "percent" ? "%" : "SGD"} style={{ width: "100%", minWidth: 0 }} />
-            </Field>
+        <Card padding="16px" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div className="lab">Cart</div>
+          <Cart lines={lines} onChange={setLines} />
+          {shortages && shortages.length > 0 ? (
+            <div className="form-warning">
+              <p>Not enough stock for this sale:</p>
+              <ul style={{ margin: "8px 0", paddingLeft: 18 }}>
+                {shortages.map((s, i) => (
+                  <li key={i} style={{ fontSize: 13.5 }}>
+                    {s.label}: needed {s.neededQty}
+                    {s.unit === "m" ? "m" : s.unit === "set" ? " sets" : ""}, only {s.availableQty} available
+                  </li>
+                ))}
+              </ul>
+              <Button type="button" size="sm" variant="secondary" disabled={saving} onClick={() => completeSale(true)}>
+                Complete anyway (uses more stock than recorded)
+              </Button>
+            </div>
           ) : null}
-        </div>
-      </Card>
+        </Card>
+      </div>
 
-      <Card padding="16px" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div className="lab">Payment</div>
-        <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
-          <Field label="Method" style={{ width: 160, minWidth: 0 }}>
-            <select
-              value={paymentMethod}
-              onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-              style={{ height: 38, padding: "0 12px", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", background: "var(--paper-000)", fontFamily: "var(--font-body)", fontSize: 14, width: "100%" }}
-            >
-              {PAYMENT_METHODS.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
+      <div className="pos-summary">
+        <Card padding="16px" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div className="lab">Discount</div>
+          <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
+            <Field label="Type" style={{ width: 140, minWidth: 0 }}>
+              <select
+                value={discountType}
+                onChange={(e) => setDiscountType(e.target.value as DiscountType | "")}
+                style={{ height: 38, padding: "0 12px", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", background: "var(--paper-000)", fontFamily: "var(--font-body)", fontSize: 14, width: "100%" }}
+              >
+                <option value="">No discount</option>
+                <option value="fixed">Fixed amount</option>
+                <option value="percent">Percent</option>
+              </select>
+            </Field>
+            {discountType ? (
+              <Field label={discountType === "percent" ? "Percent" : "Amount"} style={{ width: 100, minWidth: 0 }}>
+                <Input type="number" inputMode="decimal" min="0" step={discountType === "percent" ? "1" : "0.01"} value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} suffix={discountType === "percent" ? "%" : "SGD"} style={{ width: "100%", minWidth: 0 }} />
+              </Field>
+            ) : null}
+          </div>
+        </Card>
+
+        <Card padding="16px" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div className="lab">Payment</div>
+          <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
+            <Field label="Method" style={{ width: 160, minWidth: 0 }}>
+              <select
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
+                style={{ height: 38, padding: "0 12px", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", background: "var(--paper-000)", fontFamily: "var(--font-body)", fontSize: 14, width: "100%" }}
+              >
+                {PAYMENT_METHODS.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Amount received" style={{ width: 140, minWidth: 0 }}>
+              <Input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                value={paymentAmountTouched ? paymentAmount : (totalCents / 100).toFixed(2)}
+                onChange={(e) => {
+                  setPaymentAmountTouched(true);
+                  setPaymentAmount(e.target.value);
+                }}
+                suffix="SGD"
+                style={{ width: "100%", minWidth: 0 }}
+              />
+            </Field>
+          </div>
+          <div style={{ fontFamily: "var(--font-body)", fontSize: "var(--text-body-s)", color: "var(--text-muted)" }}>Amount received defaults to the total — set to 0 to leave unpaid.</div>
+          <Field label="Notes" htmlFor="notes" hint="Optional">
+            <Input id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} style={{ width: "100%" }} />
           </Field>
-          <Field label="Amount received" style={{ width: 140, minWidth: 0 }}>
-            <Input
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
-              value={paymentAmountTouched ? paymentAmount : (totalCents / 100).toFixed(2)}
-              onChange={(e) => {
-                setPaymentAmountTouched(true);
-                setPaymentAmount(e.target.value);
-              }}
-              suffix="SGD"
-              style={{ width: "100%", minWidth: 0 }}
-            />
-          </Field>
-        </div>
-        <div style={{ fontFamily: "var(--font-body)", fontSize: "var(--text-body-s)", color: "var(--text-muted)" }}>Amount received defaults to the total — set to 0 to leave unpaid.</div>
-        <Field label="Notes" htmlFor="notes" hint="Optional">
-          <Input id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} style={{ width: "100%" }} />
-        </Field>
-      </Card>
+        </Card>
 
-      {error ? (
-        <div className="form-warning">
-          <p>{error}</p>
-        </div>
-      ) : null}
-
-      <Card padding="16px 20px" style={{ display: "flex", flexDirection: "column", gap: 10, boxShadow: "var(--shadow-2)", border: "1px solid var(--court-200)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
-          <span>Subtotal</span>
-          <span className="num">{formatCents(subtotalCents)}</span>
-        </div>
-        {discountCents > 0 ? (
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
-            <span>Discount</span>
-            <span className="num">−{formatCents(discountCents)}</span>
+        {error ? (
+          <div className="form-warning">
+            <p>{error}</p>
           </div>
         ) : null}
-        <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 19, paddingTop: 8, borderTop: "1px solid var(--ink-100)" }}>
-          <span>Total</span>
-          <span className="num">{formatCents(totalCents)}</span>
-        </div>
-        <Button type="button" size="lg" disabled={saving || lines.length === 0} onClick={() => completeSale(false)}>
-          {saving ? "Completing sale…" : "Complete sale"}
-        </Button>
-      </Card>
+
+        <Card padding="16px 20px" style={{ display: "flex", flexDirection: "column", gap: 10, boxShadow: "var(--shadow-2)", border: "1px solid var(--court-200)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
+            <span>Subtotal</span>
+            <span className="num">{formatCents(subtotalCents)}</span>
+          </div>
+          {discountCents > 0 ? (
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
+              <span>Discount</span>
+              <span className="num">−{formatCents(discountCents)}</span>
+            </div>
+          ) : null}
+          <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 19, paddingTop: 8, borderTop: "1px solid var(--ink-100)" }}>
+            <span>Total</span>
+            <span className="num">{formatCents(totalCents)}</span>
+          </div>
+          <Button type="button" size="lg" disabled={saving || lines.length === 0} onClick={() => completeSale(false)}>
+            {saving ? "Completing sale…" : "Complete sale"}
+          </Button>
+        </Card>
+      </div>
     </div>
   );
 }

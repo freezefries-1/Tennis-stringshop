@@ -49,6 +49,17 @@ a.nav-i:hover,a.mnav-i:hover,a.sheet-i:hover,a.row:hover{color:var(--ink-700);bo
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .g1{display:grid;gap:16px}
+
+/* POS checkout — single column (cart, then checkout summary, stacked) below
+   700px, same as always; a 2-column layout (cart/items left, checkout
+   summary right) from 700px up so Payment/Total/Complete sale are visible
+   alongside the cart instead of requiring a long scroll past 4 stacked
+   cards. 700px clears every iPad in portrait (744px+), not just desktop —
+   the sidebar is still hidden below 1000px (see below), so the full
+   viewport width is available to this grid on tablet. */
+.pos-grid{display:flex;flex-direction:column;gap:16px;max-width:720px}
+.pos-main,.pos-summary{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media(min-width:700px){.pos-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;max-width:1080px}}
 .ph{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
 .ph-t{font-family:var(--font-display);font-size:16px;font-weight:600;letter-spacing:-0.008em;margin-top:5px}
 .pct{color:var(--ink-400);font-size:0.85em;margin-left:4px}
