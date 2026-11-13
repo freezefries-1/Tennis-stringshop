@@ -35,14 +35,29 @@ export function DateRangePicker({ basePath, initialFrom, initialTo, extraParams 
     setTrackedRange([initialFrom, initialTo]);
     setPendingCustom(false);
   }
-  const dateFilter = pendingCustom ? "custom" : detectPreset(initialFrom, initialTo);
-  const [customFrom, setCustomFrom] = useState(() => (dateFilter === "custom" && initialFrom ? toLocalDateInputValue(new Date(initialFrom)) : ""));
+  const presetDetected = detectPreset(initialFrom, initialTo);
+  const dateFilterBase = pendingCustom ? "custom" : presetDetected;
+  const [customFrom, setCustomFrom] = useState(() => (dateFilterBase === "custom" && initialFrom ? toLocalDateInputValue(new Date(initialFrom)) : ""));
   const [customTo, setCustomTo] = useState(() => {
-    if (dateFilter !== "custom" || !initialTo) return "";
+    if (dateFilterBase !== "custom" || !initialTo) return "";
     const end = new Date(initialTo);
     end.setDate(end.getDate() - 1);
     return toLocalDateInputValue(end);
   });
+  // A custom range the user just typed can land EXACTLY on a built-in
+  // preset's own window (Jan 1–Dec 31 of last year IS "Last year"'s exact
+  // range) — detectPreset alone can't tell "the user deliberately typed
+  // this" apart from "a preset produced this", so always preferring its
+  // match made a custom range silently snap back to that preset's label
+  // and hide the very date fields the user just filled in, right after
+  // typing them. Checked by re-deriving what the CURRENT customFrom/
+  // customTo text would resolve to and comparing against the actual
+  // from/to in effect: real only when this component's own custom inputs
+  // produced it, so it can't misfire after a true preset pick (those reset
+  // customFrom/customTo to "" below) or after unrelated navigation.
+  const [customStart, customEnd] = presetRange("custom", customFrom, customTo);
+  const customMatchesCurrent = !!customFrom && !!customTo && (customStart?.toISOString() ?? "") === initialFrom && (customEnd?.toISOString() ?? "") === initialTo;
+  const dateFilter = dateFilterBase === "custom" || customMatchesCurrent ? "custom" : dateFilterBase;
 
   function pushPreset(preset: DateFilterPreset, from = customFrom, to = customTo) {
     const [start, end] = presetRange(preset, from, to);
@@ -63,6 +78,11 @@ export function DateRangePicker({ basePath, initialFrom, initialTo, extraParams 
     // active range would otherwise leave pendingCustom stuck true forever
     // (the props never actually change, so nothing would clear it).
     setPendingCustom(false);
+    // Also clears the custom text fields — otherwise customMatchesCurrent
+    // above could re-trigger "custom" display later if some OTHER preset
+    // ever happened to resolve to the same dates still sitting in them.
+    setCustomFrom("");
+    setCustomTo("");
     pushPreset(preset);
   }
 

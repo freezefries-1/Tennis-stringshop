@@ -67,14 +67,23 @@ export function FinancialsView({
     setTrackedRange([initialFrom, initialTo]);
     setPendingCustom(false);
   }
-  const dateFilter = pendingCustom ? "custom" : detectPreset(initialFrom, initialTo);
-  const [customFrom, setCustomFrom] = useState(() => (dateFilter === "custom" && initialFrom ? toLocalDateInputValue(new Date(initialFrom)) : ""));
+  const presetDetected = detectPreset(initialFrom, initialTo);
+  const dateFilterBase = pendingCustom ? "custom" : presetDetected;
+  const [customFrom, setCustomFrom] = useState(() => (dateFilterBase === "custom" && initialFrom ? toLocalDateInputValue(new Date(initialFrom)) : ""));
   const [customTo, setCustomTo] = useState(() => {
-    if (dateFilter !== "custom" || !initialTo) return "";
+    if (dateFilterBase !== "custom" || !initialTo) return "";
     const end = new Date(initialTo);
     end.setDate(end.getDate() - 1);
     return toLocalDateInputValue(end);
   });
+  // See the identical comment in DateRangePicker (src/components/reports/
+  // date-range-picker.tsx) — a custom range the user just typed can land
+  // exactly on a built-in preset's own window (Jan 1–Dec 31 of last year IS
+  // "Last year"'s exact range), which otherwise made a custom range
+  // silently snap back to that preset's label right after typing it.
+  const [customStart, customEnd] = presetRange("custom", customFrom, customTo);
+  const customMatchesCurrent = !!customFrom && !!customTo && (customStart?.toISOString() ?? "") === initialFrom && (customEnd?.toISOString() ?? "") === initialTo;
+  const dateFilter = dateFilterBase === "custom" || customMatchesCurrent ? "custom" : dateFilterBase;
 
   function pushRange(from: Date | null, to: Date | null) {
     const params = new URLSearchParams();
@@ -95,8 +104,13 @@ export function FinancialsView({
     }
     // Explicit, not left to the trackedRange adjustment above — picking a
     // concrete preset must always clear pendingCustom even if it happens to
-    // resolve to the same from/to already in the URL.
+    // resolve to the same from/to already in the URL. Also clears the
+    // custom text fields — otherwise customMatchesCurrent above could
+    // re-trigger "custom" display later if some OTHER preset ever happened
+    // to resolve to the same dates still sitting in them.
     setPendingCustom(false);
+    setCustomFrom("");
+    setCustomTo("");
     pushPreset(preset);
   }
 
