@@ -103,7 +103,16 @@ a.nav-i:hover,a.mnav-i:hover,a.sheet-i:hover,a.row:hover{color:var(--ink-700);bo
 .sheet-i{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border:1px solid var(--ink-100);border-radius:5px;background:var(--paper-000);font-family:inherit;font-size:15px;color:var(--ink-700);text-align:left;cursor:pointer}
 .sheet-i:hover{background:var(--paper-100)}
 @media(max-width:1180px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:1000px){.side{display:none}.g2{grid-template-columns:minmax(0,1fr)}
+/* .g2 used to collapse to one column at the same 1000px breakpoint that
+   hides the sidebar below — but that breakpoint is sized for switching
+   navigation chrome, not for when a 2-column grid stops fitting. Below it
+   is still every iPad in portrait (744px+), which has easily enough width
+   for two columns; collapsing there just forced far more scrolling than
+   the screen needed. Given its own, narrower breakpoint so Dashboard's
+   2-column sections stay 2-column through the whole tablet range and only
+   drop to one column for an actual phone-width screen. */
+@media(max-width:700px){.g2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1000px){.side{display:none}
 .top{flex-wrap:wrap;padding:10px 16px;gap:10px;align-items:center}
 .top-t{order:1}.top-a{order:2;margin-left:auto}.search{order:3;flex:1 0 100%;max-width:none;margin-left:0}
 .body{padding:16px 16px 96px}
@@ -166,7 +175,11 @@ a.nav-i:hover,a.mnav-i:hover,a.sheet-i:hover,a.row:hover{color:var(--ink-700);bo
 .ccard-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding-top:10px;border-top:1px solid var(--ink-100)}
 .ccard-stat{display:flex;flex-direction:column;gap:3px;min-width:0}
 .rec-empty{padding:48px 24px;text-align:center;color:var(--ink-400);font-size:14.5px}
-@media(max-width:760px){.dtable-wrap{display:none}.ccards{display:flex}.rec-tools{flex-wrap:wrap}.rec-tools .search{flex:1 0 100%;max-width:none}.rec-tools-push{margin-left:0}}
+/* Narrowed from 760px to the same tablet/phone line the .g2 grid above
+   uses — 760px put even iPad Mini (744px, the narrowest iPad) one pixel
+   into the mobile card view, when it has plenty of room for the real
+   table. */
+@media(max-width:700px){.dtable-wrap{display:none}.ccards{display:flex}.rec-tools{flex-wrap:wrap}.rec-tools .search{flex:1 0 100%;max-width:none}.rec-tools-push{margin-left:0}}
 
 /* forms */
 .form{display:flex;flex-direction:column;gap:20px;max-width:640px}
