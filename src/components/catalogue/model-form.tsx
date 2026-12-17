@@ -7,6 +7,7 @@ import { Field } from "@/components/ds/field";
 import { Input } from "@/components/ds/input";
 import { Button } from "@/components/ds/button";
 import { Combobox } from "@/components/ds/combobox";
+import { Dialog } from "@/components/ds/dialog";
 import {
   fetchBrands,
   fetchSeriesForBrand,
@@ -119,6 +120,7 @@ export function ModelForm({
 
       {showNewBrand !== null ? (
         <BrandSeriesQuickAdd
+          asDialog
           initialBrandName={showNewBrand}
           onCancel={() => setShowNewBrand(null)}
           onCreated={(createdBrand, createdSeries) => {
@@ -131,29 +133,35 @@ export function ModelForm({
       ) : null}
 
       {showNewSeries !== null && brand ? (
-        <div className="form-grid" style={{ alignItems: "flex-end" }}>
-          <Field label={`New series under ${brand.name}`}>
-            <Input value={newSeriesName} onChange={(e) => setNewSeriesName(e.target.value)} style={{ width: "100%" }} />
+        <Dialog
+          open
+          title={`Add series under ${brand.name}`}
+          onClose={() => setShowNewSeries(null)}
+          footer={
+            <>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setShowNewSeries(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={!newSeriesName.trim()}
+                onClick={async () => {
+                  const created = await quickCreateSeries(brand.id, newSeriesName);
+                  setSeries((prev) => (prev.some((s) => s.id === created.id) ? prev : [...prev, created]));
+                  setSelectedSeries(created);
+                  setShowNewSeries(null);
+                }}
+              >
+                Save
+              </Button>
+            </>
+          }
+        >
+          <Field label="Series name">
+            <Input value={newSeriesName} onChange={(e) => setNewSeriesName(e.target.value)} autoFocus style={{ width: "100%" }} />
           </Field>
-          <div style={{ display: "flex", gap: 8 }}>
-            <Button
-              type="button"
-              size="sm"
-              disabled={!newSeriesName.trim()}
-              onClick={async () => {
-                const created = await quickCreateSeries(brand.id, newSeriesName);
-                setSeries((prev) => (prev.some((s) => s.id === created.id) ? prev : [...prev, created]));
-                setSelectedSeries(created);
-                setShowNewSeries(null);
-              }}
-            >
-              Save
-            </Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setShowNewSeries(null)}>
-              Cancel
-            </Button>
-          </div>
-        </div>
+        </Dialog>
       ) : null}
 
       {selectedSeries ? (
