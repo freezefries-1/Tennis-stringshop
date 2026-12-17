@@ -5,6 +5,7 @@ import { Input } from "@/components/ds/input";
 import { Button } from "@/components/ds/button";
 import { Field } from "@/components/ds/field";
 import { Card } from "@/components/ds/card";
+import { Dialog } from "@/components/ds/dialog";
 import { Combobox } from "@/components/ds/combobox";
 import { racketLabel, formatStringPattern } from "@/lib/racket-label";
 import { BrandSeriesQuickAdd } from "./brand-series-quick-add";
@@ -57,9 +58,20 @@ function ModelQuickCreate({ seriesId, initialName, onCreated, onCancel }: { seri
     onCreated(result.model);
   };
 
+  const footer = (
+    <>
+      <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
+        Cancel
+      </Button>
+      <Button type="button" size="sm" onClick={() => submit(false)} disabled={saving || !model.trim()}>
+        {saving ? "Saving…" : "Save model"}
+      </Button>
+    </>
+  );
+
   return (
-    <Card tone="sunken" padding="16px" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <div className="lab">Add racket model</div>
+    <Dialog open title="Add racket model" onClose={onCancel} footer={footer} width={560}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       {duplicate ? (
         <div className="form-warning">
           <p>
@@ -114,32 +126,33 @@ function ModelQuickCreate({ seriesId, initialName, onCreated, onCancel }: { seri
           More specifications
         </button>
       )}
-      <div style={{ display: "flex", gap: 8 }}>
-        <Button type="button" size="sm" onClick={() => submit(false)} disabled={saving || !model.trim()}>
-          {saving ? "Saving…" : "Save model"}
-        </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-          Cancel
-        </Button>
       </div>
-    </Card>
+    </Dialog>
   );
 }
 
-function NewNamePanel({ label, initialValue, onSave, onCancel }: { label: string; initialValue: string; onSave: (name: string) => void; onCancel: () => void }) {
+function NewNamePanel({ label, dialogTitle, initialValue, onSave, onCancel }: { label: string; dialogTitle: string; initialValue: string; onSave: (name: string) => void; onCancel: () => void }) {
   const [name, setName] = useState(initialValue);
   return (
-    <Card tone="sunken" padding="12px 16px" style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
-      <Field label={label} style={{ flex: 1 }}>
-        <Input value={name} onChange={(e) => setName(e.target.value)} style={{ width: "100%" }} />
+    <Dialog
+      open
+      title={dialogTitle}
+      onClose={onCancel}
+      footer={
+        <>
+          <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button type="button" size="sm" disabled={!name.trim()} onClick={() => name.trim() && onSave(name.trim())}>
+            Save
+          </Button>
+        </>
+      }
+    >
+      <Field label={label}>
+        <Input value={name} onChange={(e) => setName(e.target.value)} autoFocus style={{ width: "100%" }} />
       </Field>
-      <Button type="button" size="sm" onClick={() => name.trim() && onSave(name.trim())}>
-        Save
-      </Button>
-      <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-        Cancel
-      </Button>
-    </Card>
+    </Dialog>
   );
 }
 
@@ -230,6 +243,7 @@ export function RacketModelPicker({ initialModel, onModelChange }: { initialMode
 
       {showNewBrand !== null ? (
         <BrandSeriesQuickAdd
+          asDialog
           initialBrandName={showNewBrand}
           onCancel={() => setShowNewBrand(null)}
           onCreated={(createdBrand, createdSeries) => {
@@ -244,7 +258,8 @@ export function RacketModelPicker({ initialModel, onModelChange }: { initialMode
 
       {showNewSeries !== null && brand ? (
         <NewNamePanel
-          label={`New series under ${brand.name}`}
+          label="Series name"
+          dialogTitle={`Add series under ${brand.name}`}
           initialValue={showNewSeries}
           onCancel={() => setShowNewSeries(null)}
           onSave={async (name) => {
