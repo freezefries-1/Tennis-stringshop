@@ -21,7 +21,7 @@ export function AddRacketButton({ customerId }: { customerId: string }) {
         Add racket
       </Button>
       {open ? (
-        <Dialog open title="Add racket" onClose={() => setOpen(false)} width={760}>
+        <Dialog open title="Add racket" onClose={() => setOpen(false)} width={920}>
           <RacketForm action={createRacketAction.bind(null, customerId)} initialState={emptyRacketFormState} submitLabel="Save racket" />
         </Dialog>
       ) : null}

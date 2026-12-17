@@ -67,7 +67,7 @@ export function CatalogueView({ models, brands }: { models: RacketModelWithNames
       </div>
 
       {showAddModel ? (
-        <Dialog open title="Add racket model" onClose={() => setShowAddModel(false)} width={760}>
+        <Dialog open title="Add racket model" onClose={() => setShowAddModel(false)} width={860}>
           <ModelForm action={createModelAction} initialState={emptyModelFormState} submitLabel="Save model" />
         </Dialog>
       ) : null}

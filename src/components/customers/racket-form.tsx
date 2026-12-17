@@ -35,7 +35,7 @@ export function RacketForm({
   const [model, setModel] = useState<RacketModel | null>(initialModel);
 
   return (
-    <form action={formAction} className="form" style={{ maxWidth: 720 }}>
+    <form action={formAction} className="form" style={{ maxWidth: 820 }}>
       {state.status === "error" ? (
         <div className="form-warning">
           <p>{state.message}</p>
