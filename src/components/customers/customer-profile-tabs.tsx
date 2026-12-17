@@ -7,6 +7,7 @@ import { Button } from "@/components/ds/button";
 import { Badge } from "@/components/ds/badge";
 import { Tabs } from "@/components/ds/tabs";
 import { Icon } from "@/components/ds/icon";
+import { AddRacketButton } from "./add-racket-button";
 import { racketLabel } from "@/lib/racket-label";
 import type { RacketWithSpecs } from "@/lib/rackets";
 import type { JobHistoryRow } from "@/lib/jobs";
@@ -45,13 +46,7 @@ export function CustomerProfileTabs({ customerId, rackets: allRackets, jobs, sal
             {rackets.length === 0 ? (
               <div className="rec-empty" style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "center" }}>
                 <span>{allRackets.length === 0 ? "No rackets on file yet." : "No archived rackets."}</span>
-                {allRackets.length === 0 ? (
-                  <Link href={`/customers/${customerId}/rackets/new`}>
-                    <Button size="sm" variant="secondary" iconLeft="plus">
-                      Add racket
-                    </Button>
-                  </Link>
-                ) : null}
+                {allRackets.length === 0 ? <AddRacketButton customerId={customerId} /> : null}
               </div>
             ) : (
               <div className="rows">

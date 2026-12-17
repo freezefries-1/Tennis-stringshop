@@ -10,6 +10,7 @@ import { Badge } from "@/components/ds/badge";
 import { IconButton } from "@/components/ds/icon-button";
 import { SpecList, type SpecListItem } from "@/components/ds/spec-list";
 import { CustomerProfileTabs } from "@/components/customers/customer-profile-tabs";
+import { AddRacketButton } from "@/components/customers/add-racket-button";
 import { ArchiveCustomerButton } from "@/components/customers/archive-customer-button";
 import { DeleteCustomerButton } from "@/components/customers/delete-customer-button";
 import { formatCents, formatDate } from "@/lib/format";
@@ -48,11 +49,7 @@ export default async function CustomerProfilePage({ params }: { params: Promise<
           </h2>
         </div>
         <div className="profile-actions">
-          <Link href={`/customers/${customer.id}/rackets/new`}>
-            <Button size="sm" variant="secondary" iconLeft="plus">
-              Add racket
-            </Button>
-          </Link>
+          <AddRacketButton customerId={customer.id} />
           <Link href={`/jobs/new?customerId=${customer.id}`}>
             <Button size="sm" variant="secondary">
               New string job

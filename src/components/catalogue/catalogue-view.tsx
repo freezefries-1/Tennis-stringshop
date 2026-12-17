@@ -5,8 +5,13 @@ import { useRouter } from "next/navigation";
 import { Input } from "@/components/ds/input";
 import { Card } from "@/components/ds/card";
 import { Badge } from "@/components/ds/badge";
+import { Button } from "@/components/ds/button";
+import { Dialog } from "@/components/ds/dialog";
 import Link from "next/link";
 import { racketLabel, formatStringPattern } from "@/lib/racket-label";
+import { ModelForm } from "./model-form";
+import { createModelAction } from "@/app/catalogue/actions";
+import { emptyModelFormState } from "@/lib/model-form-types";
 import type { RacketBrand, RacketModelWithNames } from "@/lib/racket-catalogue";
 
 function normalize(s: string) {
@@ -18,6 +23,7 @@ export function CatalogueView({ models, brands }: { models: RacketModelWithNames
   const [q, setQ] = useState("");
   const [brandId, setBrandId] = useState<string>("");
   const [showArchived, setShowArchived] = useState(false);
+  const [showAddModel, setShowAddModel] = useState(false);
 
   const filtered = useMemo(() => {
     const s = normalize(q);
@@ -55,7 +61,16 @@ export function CatalogueView({ models, brands }: { models: RacketModelWithNames
         <Link href="/catalogue/brands" className="rec-tools-push" style={{ fontSize: 13.5, color: "var(--court-600)", whiteSpace: "nowrap" }}>
           Manage brands &amp; series
         </Link>
+        <Button size="sm" iconLeft="plus" onClick={() => setShowAddModel(true)}>
+          Add model
+        </Button>
       </div>
+
+      {showAddModel ? (
+        <Dialog open title="Add racket model" onClose={() => setShowAddModel(false)} width={760}>
+          <ModelForm action={createModelAction} initialState={emptyModelFormState} submitLabel="Save model" />
+        </Dialog>
+      ) : null}
 
       {filtered.length === 0 ? (
         <Card>

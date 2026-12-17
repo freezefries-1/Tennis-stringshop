@@ -91,8 +91,11 @@ export const PAGES: Record<string, PageMeta> = {
   catalogue: {
     title: "Racket database",
     label: "Stock",
-    action: "Add model",
-    actionHref: "/catalogue/models/new",
+    // "Add model" is inline in the page itself (CatalogueView), same
+    // reasoning as Machines' own inline add — it opens as a popup over
+    // this list rather than navigating to a separate page, so there's no
+    // route for the top bar's action button to link to.
+    action: null,
   },
   machines: {
     title: "Machines",
