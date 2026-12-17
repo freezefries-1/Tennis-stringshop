@@ -70,7 +70,7 @@ export function BrandSeriesQuickAdd({
 
   if (asDialog) {
     return (
-      <Dialog open title="Add brand & series" description="Neither exists yet — add both at once, then pick or add the model next." onClose={onCancel} footer={<>{cancelButton}{saveButton}</>}>
+      <Dialog open title="Add brand & series" description="Neither exists yet — add both at once, then pick or add the model next." onClose={onCancel} footer={<>{cancelButton}{saveButton}</>} width={640}>
         {fields}
       </Dialog>
     );
