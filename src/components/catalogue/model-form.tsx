@@ -10,11 +10,11 @@ import { Combobox } from "@/components/ds/combobox";
 import {
   fetchBrands,
   fetchSeriesForBrand,
-  quickCreateBrand,
   quickCreateSeries,
   type RacketBrand,
   type RacketSeries,
 } from "@/components/customers/racket-picker-actions";
+import { BrandSeriesQuickAdd } from "@/components/customers/brand-series-quick-add";
 import type { ModelFormState } from "@/lib/model-form-types";
 
 function SubmitButton({ label }: { label: string }) {
@@ -47,7 +47,6 @@ export function ModelForm({
   const [brand, setBrand] = useState<RacketBrand | null>(initialBrand);
   const [selectedSeries, setSelectedSeries] = useState<RacketSeries | null>(initialSeries);
   const [showNewBrand, setShowNewBrand] = useState<string | null>(null);
-  const [newBrandName, setNewBrandName] = useState("");
   const [showNewSeries, setShowNewSeries] = useState<string | null>(null);
   const [newSeriesName, setNewSeriesName] = useState("");
 
@@ -99,10 +98,7 @@ export function ModelForm({
             setBrand(b);
             setSelectedSeries(null);
           }}
-          onAddNew={(q) => {
-            setShowNewBrand(q);
-            setNewBrandName(q);
-          }}
+          onAddNew={(q) => setShowNewBrand(q)}
         />
         <Combobox
           label="Series"
@@ -122,30 +118,16 @@ export function ModelForm({
       </div>
 
       {showNewBrand !== null ? (
-        <div className="form-grid" style={{ alignItems: "flex-end" }}>
-          <Field label="New brand name">
-            <Input value={newBrandName} onChange={(e) => setNewBrandName(e.target.value)} style={{ width: "100%" }} />
-          </Field>
-          <div style={{ display: "flex", gap: 8 }}>
-            <Button
-              type="button"
-              size="sm"
-              disabled={!newBrandName.trim()}
-              onClick={async () => {
-                const created = await quickCreateBrand(newBrandName);
-                setBrands((prev) => (prev.some((b) => b.id === created.id) ? prev : [...prev, created]));
-                setBrand(created);
-                setSelectedSeries(null);
-                setShowNewBrand(null);
-              }}
-            >
-              Save
-            </Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setShowNewBrand(null)}>
-              Cancel
-            </Button>
-          </div>
-        </div>
+        <BrandSeriesQuickAdd
+          initialBrandName={showNewBrand}
+          onCancel={() => setShowNewBrand(null)}
+          onCreated={(createdBrand, createdSeries) => {
+            setBrands((prev) => (prev.some((b) => b.id === createdBrand.id) ? prev : [...prev, createdBrand]));
+            setBrand(createdBrand);
+            setSelectedSeries(createdSeries);
+            setShowNewBrand(null);
+          }}
+        />
       ) : null}
 
       {showNewSeries !== null && brand ? (

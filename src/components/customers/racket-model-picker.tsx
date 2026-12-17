@@ -7,11 +7,11 @@ import { Field } from "@/components/ds/field";
 import { Card } from "@/components/ds/card";
 import { Combobox } from "@/components/ds/combobox";
 import { racketLabel, formatStringPattern } from "@/lib/racket-label";
+import { BrandSeriesQuickAdd } from "./brand-series-quick-add";
 import {
   fetchBrands,
   fetchModelsForSeries,
   fetchSeriesForBrand,
-  quickCreateBrand,
   quickCreateModel,
   quickCreateSeries,
   type RacketBrand,
@@ -229,15 +229,13 @@ export function RacketModelPicker({ initialModel, onModelChange }: { initialMode
       </div>
 
       {showNewBrand !== null ? (
-        <NewNamePanel
-          label="New brand name"
-          initialValue={showNewBrand}
+        <BrandSeriesQuickAdd
+          initialBrandName={showNewBrand}
           onCancel={() => setShowNewBrand(null)}
-          onSave={async (name) => {
-            const created = await quickCreateBrand(name);
-            setBrands((prev) => (prev.some((b) => b.id === created.id) ? prev : [...prev, created].sort((a, b) => a.name.localeCompare(b.name))));
-            setBrand(created);
-            setSelectedSeries(null);
+          onCreated={(createdBrand, createdSeries) => {
+            setBrands((prev) => (prev.some((b) => b.id === createdBrand.id) ? prev : [...prev, createdBrand].sort((a, b) => a.name.localeCompare(b.name))));
+            setBrand(createdBrand);
+            setSelectedSeries(createdSeries);
             setModel(null);
             setShowNewBrand(null);
           }}
