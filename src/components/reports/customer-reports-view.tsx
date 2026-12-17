@@ -33,7 +33,7 @@ export function CustomerReportsView({ summary, performance, initialFrom, initial
       <DateRangePicker basePath="/reports/customers" initialFrom={initialFrom} initialTo={initialTo} />
 
       <Card padding="20px">
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 16 }}>
           <StatBlock label="Total customers" value={summary.totalCustomers} icon="users" />
           <StatBlock label="New this period" value={summary.newCustomers ?? "—"} icon="users" />
           <StatBlock label="Returning this period" value={summary.returningCustomers ?? "—"} icon="users" />

@@ -20,7 +20,7 @@ const DELTA_COLORS: Record<DeltaTone, string> = {
 
 export function StatBlock({ label, value, unit, delta, deltaTone = "neutral", icon, style, ...rest }: StatBlockProps) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10, ...style }} {...rest}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0, ...style }} {...rest}>
       <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
         {icon ? <Icon name={icon} size={14} color="var(--ink-400)" /> : null}
         <span
@@ -35,7 +35,7 @@ export function StatBlock({ label, value, unit, delta, deltaTone = "neutral", ic
           {label}
         </span>
       </div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 6, flexWrap: "wrap" }}>
         <span
           style={{
             fontFamily: "var(--font-display)",

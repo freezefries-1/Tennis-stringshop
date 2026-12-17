@@ -60,7 +60,7 @@ export function ModelForm({
   }, [brand]);
 
   return (
-    <form action={formAction} className="form" style={{ maxWidth: 760 }}>
+    <form action={formAction} className="form" style={{ maxWidth: 960 }}>
       {state.status === "duplicate" && state.duplicate ? (
         <div className="form-warning">
           <p>

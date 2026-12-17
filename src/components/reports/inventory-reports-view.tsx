@@ -50,7 +50,7 @@ export function InventoryReportsView({
 
       {tab === "overview" ? (
         <Card padding="20px">
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 16 }}>
             <StatBlock label="Total inventory value" value={formatMoney0(overview.totalValueDollars)} icon="layers" />
             <StatBlock label="String inventory value" value={formatMoney0(overview.stringValueDollars)} icon="layers" />
             <StatBlock label="Retail inventory value" value={formatMoney0(overview.retailValueDollars)} icon="package" />

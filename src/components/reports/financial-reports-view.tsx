@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Card } from "@/components/ds/card";
 import { StatBlock } from "@/components/ds/stat-block";
+import { AnimatedNumber } from "@/components/ds/animated-number";
 import { Tabs } from "@/components/ds/tabs";
 import { useState } from "react";
 import { formatCents, formatCentsSigned } from "@/lib/format";
@@ -22,7 +23,7 @@ function ComparisonCard({ label, current, previous, changeCents, changePct }: { 
     <Card>
       <StatBlock
         label={label}
-        value={formatCentsSigned(current)}
+        value={<AnimatedNumber value={current} format={formatCentsSigned} />}
         delta={changePct === null ? undefined : `${changeCents >= 0 ? "+" : ""}${formatCents(changeCents)} / ${changePct >= 0 ? "+" : ""}${changePct.toFixed(1)}%`}
         deltaTone={tone}
       />
@@ -75,25 +76,25 @@ export function FinancialReportsView({
       {tab === "performance" ? (
         <>
           <Card padding="20px">
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 16 }}>
-              <StatBlock label="Net sales revenue" value={formatCents(summary.netSalesRevenueCents)} icon="banknote" />
-              <StatBlock label="COGS" value={formatCents(summary.cogsCents)} icon="package" />
-              <StatBlock label="Gross profit" value={formatCentsSigned(summary.grossProfitCents)} unit={pctLabel(summary.grossMarginPct)} icon="bar-chart-3" />
-              <StatBlock label="Operating expenses" value={formatCents(summary.operatingExpensesCents)} icon="receipt" />
-              <StatBlock label="Other income" value={formatCents(summary.otherIncomeCents)} icon="wallet" />
-              <StatBlock label="Net profit" value={<span style={{ color: summary.netProfitCents < 0 ? "var(--signal-danger)" : undefined }}>{formatCentsSigned(summary.netProfitCents)}</span>} unit={pctLabel(summary.netMarginPct)} icon="trending-up" />
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 16 }}>
+              <StatBlock label="Net sales revenue" value={<AnimatedNumber value={summary.netSalesRevenueCents} format={formatCents} />} icon="banknote" />
+              <StatBlock label="COGS" value={<AnimatedNumber value={summary.cogsCents} format={formatCents} />} icon="package" />
+              <StatBlock label="Gross profit" value={<AnimatedNumber value={summary.grossProfitCents} format={formatCentsSigned} />} unit={pctLabel(summary.grossMarginPct)} icon="bar-chart-3" />
+              <StatBlock label="Operating expenses" value={<AnimatedNumber value={summary.operatingExpensesCents} format={formatCents} />} icon="receipt" />
+              <StatBlock label="Other income" value={<AnimatedNumber value={summary.otherIncomeCents} format={formatCents} />} icon="wallet" />
+              <StatBlock label="Net profit" value={<span style={{ color: summary.netProfitCents < 0 ? "var(--signal-danger)" : undefined }}><AnimatedNumber value={summary.netProfitCents} format={formatCentsSigned} /></span>} unit={pctLabel(summary.netMarginPct)} icon="trending-up" />
             </div>
           </Card>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
             <Card>
-              <StatBlock label="Payments received (cash)" value={formatCents(summary.paymentsReceivedCents)} icon="wallet" />
+              <StatBlock label="Payments received (cash)" value={<AnimatedNumber value={summary.paymentsReceivedCents} format={formatCents} />} icon="wallet" />
             </Card>
             <Card>
-              <StatBlock label="Outstanding (receivable)" value={formatCents(summary.outstandingCents)} icon="alert-circle" />
+              <StatBlock label="Outstanding (receivable)" value={<AnimatedNumber value={summary.outstandingCents} format={formatCents} />} icon="alert-circle" />
             </Card>
             <Card>
-              <StatBlock label="Capital / equipment purchases" value={formatCents(summary.capitalExpensesCents)} icon="package" />
+              <StatBlock label="Capital / equipment purchases" value={<AnimatedNumber value={summary.capitalExpensesCents} format={formatCents} />} icon="package" />
             </Card>
           </div>
 

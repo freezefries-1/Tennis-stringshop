@@ -11,6 +11,7 @@ import { Icon } from "@/components/ds/icon";
 import { ProgressBar } from "@/components/ds/progress-bar";
 import { SpecList, type SpecListItem } from "@/components/ds/spec-list";
 import { StatBlock } from "@/components/ds/stat-block";
+import { AnimatedNumber } from "@/components/ds/animated-number";
 import { DateRangePicker } from "@/components/reports/date-range-picker";
 import { formatMoney0, formatCents, formatCentsSigned, formatDate, formatDateWithWeekday } from "@/lib/format";
 import type { RecentMovementRow } from "@/lib/string-inventory";
@@ -607,25 +608,25 @@ export function Dashboard({
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16 }}>
         <Card>
-          <StatBlock label="Revenue (period)" value={formatMoney0(monthFinancials.netSalesRevenueCents / 100)} icon="banknote" />
+          <StatBlock label="Revenue (period)" value={<AnimatedNumber value={monthFinancials.netSalesRevenueCents / 100} format={formatMoney0} />} icon="banknote" />
         </Card>
         <Card>
-          <StatBlock label="Sales revenue (today)" value={formatMoney0(salesStats.todayRevenueCents / 100)} icon="banknote" />
+          <StatBlock label="Sales revenue (today)" value={<AnimatedNumber value={salesStats.todayRevenueCents / 100} format={formatMoney0} />} icon="banknote" />
         </Card>
         <Card>
-          <StatBlock label="String jobs (period)" value={stringJobCount} icon="wrench" />
+          <StatBlock label="String jobs (period)" value={<AnimatedNumber value={stringJobCount} format={(n) => String(Math.round(n))} />} icon="wrench" />
         </Card>
         <Card>
-          <StatBlock label="Retail sales (period)" value={formatCents(salesSplit.retail.revenueCents)} icon="package" />
+          <StatBlock label="Retail sales (period)" value={<AnimatedNumber value={salesSplit.retail.revenueCents} format={formatCents} />} icon="package" />
         </Card>
         <Card>
-          <StatBlock label="Unpaid sales" value={salesStats.unpaidSalesCount} unit="sales" icon="banknote" />
+          <StatBlock label="Unpaid sales" value={<AnimatedNumber value={salesStats.unpaidSalesCount} format={(n) => String(Math.round(n))} />} unit="sales" icon="banknote" />
           <div className="row-s num" style={{ marginTop: 12 }}>
-            {formatMoney0(salesStats.unpaidSalesCents / 100)} outstanding
+            <AnimatedNumber value={salesStats.unpaidSalesCents / 100} format={formatMoney0} /> outstanding
           </div>
         </Card>
         <Card>
-          <StatBlock label="Active jobs" value={activeJobCount} icon="wrench" />
+          <StatBlock label="Active jobs" value={<AnimatedNumber value={activeJobCount} format={(n) => String(Math.round(n))} />} icon="wrench" />
         </Card>
       </div>
 

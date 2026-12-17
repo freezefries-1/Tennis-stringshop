@@ -74,7 +74,7 @@ export function StringingReportsView({
 
       {tab === "overview" ? (
         <Card padding="20px">
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 16 }}>
             <StatBlock label="String jobs" value={overview.jobCount} icon="wrench" />
             <StatBlock label="Stringing revenue" value={formatCents(overview.revenueCents)} icon="banknote" />
             <StatBlock label="String COGS" value={formatCents(overview.cogsCents)} icon="package" />
