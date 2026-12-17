@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ds/card";
 import { Button } from "@/components/ds/button";
@@ -379,6 +380,12 @@ function RecentExpenses({ expenses }: { expenses: ExpenseListRow[] }) {
 
 export function RevenueTrend({ rows }: { rows: MonthlyTrendRow[] }) {
   const router = useRouter();
+  const [grown, setGrown] = useState(false);
+  // Bars start at 0 and grow to height on mount — a one-time reveal, not a loop.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setGrown(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
   const max = Math.max(1, ...rows.map((r) => r.netSalesRevenueCents));
   const peak = rows.reduce((p, r) => (r.netSalesRevenueCents > p.netSalesRevenueCents ? r : p), rows[0]);
   return (
@@ -398,11 +405,17 @@ export function RevenueTrend({ rows }: { rows: MonthlyTrendRow[] }) {
         <div className="row-s">No sales in this period yet.</div>
       ) : (
         <div className="bars" style={{ marginTop: 14 }}>
-          {rows.map((r) => (
+          {rows.map((r, i) => (
             <div className="bar-col" key={`${r.year}-${r.month}`}>
               <div className="bar-v num">{formatMoney0(r.netSalesRevenueCents / 100)}</div>
               <div className="bar-track">
-                <div className="bar" style={{ height: `${Math.max(3, (r.netSalesRevenueCents / max) * 100)}%` }} />
+                <div
+                  className="bar"
+                  style={{
+                    height: grown ? `${Math.max(3, (r.netSalesRevenueCents / max) * 100)}%` : "0%",
+                    transitionDelay: `${i * 30}ms`,
+                  }}
+                />
               </div>
               <div className="bar-x">{r.label.split(" ")[0]}</div>
             </div>
