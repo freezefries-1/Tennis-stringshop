@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Input } from "@/components/ds/input";
 import { Field } from "@/components/ds/field";
 
@@ -38,7 +39,28 @@ export function Combobox<T>({
 }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number; width: number } | null>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const filtered = q.trim() ? options.filter((o) => norm(getLabel(o)).includes(norm(q))) : options;
+
+  useEffect(() => {
+    if (!open) return;
+    const updateCoords = () => {
+      const rect = wrapperRef.current?.getBoundingClientRect();
+      if (rect) setCoords({ top: rect.bottom + 6, left: rect.left, width: rect.width });
+    };
+    updateCoords();
+    // The dropdown is portaled to <body> (position:fixed) specifically so it
+    // isn't clipped by a Dialog's scrollable body — see Dialog's own comment
+    // about overflow-y:auto. Fixed positioning needs its coordinates kept in
+    // sync with any scrolling (the page, or the Dialog body) or resizing.
+    window.addEventListener("scroll", updateCoords, true);
+    window.addEventListener("resize", updateCoords);
+    return () => {
+      window.removeEventListener("scroll", updateCoords, true);
+      window.removeEventListener("resize", updateCoords);
+    };
+  }, [open]);
 
   if (selected) {
     return (
@@ -57,7 +79,7 @@ export function Combobox<T>({
 
   return (
     <Field label={label}>
-      <div style={{ position: "relative" }}>
+      <div ref={wrapperRef} style={{ position: "relative" }}>
         <Input
           placeholder={disabled ? "—" : loading ? "Loading…" : placeholder}
           value={q}
@@ -70,41 +92,47 @@ export function Combobox<T>({
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           style={{ width: "100%" }}
         />
-        {open && !disabled && !loading ? (
-          <div className="results" style={{ maxHeight: 240 }}>
-            {filtered.length === 0 && !q.trim() ? (
-              <div className="res-empty">Type to search, or add a new one.</div>
-            ) : (
-              filtered.map((o) => (
-                <button
-                  key={getKey(o)}
-                  type="button"
-                  className="res"
-                  onMouseDown={() => {
-                    onSelect(o);
-                    setQ("");
-                  }}
-                >
-                  <span className="res-t">{getLabel(o)}</span>
-                </button>
-              ))
-            )}
-            {q.trim() ? (
-              <button
-                type="button"
-                className="res"
-                onMouseDown={() => {
-                  onAddNew(q.trim());
-                  setQ("");
-                }}
+        {open && !disabled && !loading && coords
+          ? createPortal(
+              <div
+                className="results"
+                style={{ position: "fixed", top: coords.top, left: coords.left, width: coords.width, right: "auto", maxHeight: 240, zIndex: 50 }}
               >
-                <span className="res-t" style={{ color: "var(--court-600)" }}>
-                  + {addNewLabel} “{q.trim()}”
-                </span>
-              </button>
-            ) : null}
-          </div>
-        ) : null}
+                {filtered.length === 0 && !q.trim() ? (
+                  <div className="res-empty">Type to search, or add a new one.</div>
+                ) : (
+                  filtered.map((o) => (
+                    <button
+                      key={getKey(o)}
+                      type="button"
+                      className="res"
+                      onMouseDown={() => {
+                        onSelect(o);
+                        setQ("");
+                      }}
+                    >
+                      <span className="res-t">{getLabel(o)}</span>
+                    </button>
+                  ))
+                )}
+                {q.trim() ? (
+                  <button
+                    type="button"
+                    className="res"
+                    onMouseDown={() => {
+                      onAddNew(q.trim());
+                      setQ("");
+                    }}
+                  >
+                    <span className="res-t" style={{ color: "var(--court-600)" }}>
+                      + {addNewLabel} “{q.trim()}”
+                    </span>
+                  </button>
+                ) : null}
+              </div>,
+              document.body,
+            )
+          : null}
       </div>
     </Field>
   );
