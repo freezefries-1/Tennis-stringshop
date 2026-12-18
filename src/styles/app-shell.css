@@ -40,14 +40,19 @@ a.nav-i:hover,a.mnav-i:hover,a.sheet-i:hover,a.row:hover{color:var(--ink-700);bo
 .res-s{font-size:12px;color:var(--ink-400);margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .res-empty{padding:16px 12px;font-size:14px;color:var(--ink-500)}
 .body{flex:1;padding:24px 24px 56px}
-/* Every page fades + rises in once on load — opacity and a small position change only, no scale/bounce, no loop. */
-@keyframes page-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+/* Every page fades in once on load — opacity only, no transform at all: even an animation that only sets
+   transform in its `from` keyframe still computes an implicit non-"none" endpoint (e.g. matrix(1,0,0,1,0,0))
+   that fill-mode:both/forwards holds after the animation ends, and ANY non-"none" transform makes .body a
+   new containing block for `position:fixed` descendants — which broke our Dialog's full-viewport overlay on
+   mobile (it stopped tracking the real viewport and scrolled with the page instead). Opacity-only avoids
+   this entirely. */
+@keyframes page-in{from{opacity:0}to{opacity:1}}
 .body{animation:page-in var(--duration-base) var(--ease-enter) both}
 @media(prefers-reduced-motion:reduce){.body{animation:none}}
 /* dashboard */
 .dash{display:flex;flex-direction:column;gap:16px;max-width:1400px}
-/* Dashboard sections cascade in once on load — opacity + a small rise, no scale/bounce, no loop. */
-@keyframes dash-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+/* Dashboard sections cascade in once on load — opacity only, same containing-block reasoning as page-in above. */
+@keyframes dash-in{from{opacity:0}to{opacity:1}}
 .dash>*{animation:dash-in var(--duration-base) var(--ease-enter) both}
 .dash>*:nth-child(1){animation-delay:0ms}
 .dash>*:nth-child(2){animation-delay:40ms}
