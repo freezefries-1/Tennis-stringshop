@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { IconButton } from "./icon-button";
 
 export interface DialogProps {
@@ -23,35 +23,27 @@ export interface DialogProps {
  * scrollable body (the bundle's own demo dialog never had enough content to
  * need it, ours can — see the racket quick-add forms this backs). */
 export function Dialog({ open, title, description, children, footer, onClose, width = 480, style }: DialogProps) {
+  // Locks the background page while a dialog is open — otherwise it can still
+  // scroll behind the overlay, which on mobile interacts badly with the
+  // browser's own address-bar show/hide behavior (see the className split
+  // below for the rest of the mobile story).
+  useEffect(() => {
+    if (!open) return;
+    const original = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = original;
+    };
+  }, [open]);
+
   if (!open) return null;
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "rgba(7,35,28,0.38)",
-        backdropFilter: "blur(2px)",
-        padding: "var(--space-3)",
-        zIndex: 40,
-      }}
-      onClick={onClose}
-    >
+    <div className="dlg-scrim" onClick={onClose}>
       <div
+        className="dlg-card"
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: "100%",
           maxWidth: width,
-          maxHeight: "90vh",
-          display: "flex",
-          flexDirection: "column",
-          background: "var(--surface-card)",
-          border: "1px solid var(--border-hairline)",
-          borderRadius: "var(--radius-lg)",
-          boxShadow: "var(--shadow-overlay)",
-          overflow: "hidden",
           ...style,
         }}
       >

@@ -45,21 +45,25 @@ export function Combobox<T>({
 
   useEffect(() => {
     if (!open) return;
-    const updateCoords = () => {
-      const rect = wrapperRef.current?.getBoundingClientRect();
-      if (rect) setCoords({ top: rect.bottom + 6, left: rect.left, width: rect.width });
-    };
-    updateCoords();
     // The dropdown is portaled to <body> (position:fixed) specifically so it
     // isn't clipped by a Dialog's scrollable body — see Dialog's own comment
-    // about overflow-y:auto. Fixed positioning needs its coordinates kept in
-    // sync with any scrolling (the page, or the Dialog body) or resizing.
-    window.addEventListener("scroll", updateCoords, true);
-    window.addEventListener("resize", updateCoords);
-    return () => {
-      window.removeEventListener("scroll", updateCoords, true);
-      window.removeEventListener("resize", updateCoords);
+    // about overflow-y:auto. Re-measuring every frame (rather than only on
+    // scroll/resize events) is deliberate: on mobile, the on-screen keyboard
+    // appearing and the browser's address bar collapsing both shift layout
+    // without firing either event, which left the dropdown anchored to a
+    // stale position. This is cheap (one rect read) and self-corrects
+    // regardless of what moved the input.
+    let raf: number;
+    const tick = () => {
+      const rect = wrapperRef.current?.getBoundingClientRect();
+      if (rect) {
+        const next = { top: rect.bottom + 6, left: rect.left, width: rect.width };
+        setCoords((prev) => (prev && prev.top === next.top && prev.left === next.left && prev.width === next.width ? prev : next));
+      }
+      raf = requestAnimationFrame(tick);
     };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [open]);
 
   if (selected) {
@@ -96,7 +100,7 @@ export function Combobox<T>({
           ? createPortal(
               <div
                 className="results"
-                style={{ position: "fixed", top: coords.top, left: coords.left, width: coords.width, right: "auto", maxHeight: 240, zIndex: 50 }}
+                style={{ position: "fixed", top: coords.top, left: coords.left, width: coords.width, right: "auto", maxHeight: 240, zIndex: 70 }}
               >
                 {filtered.length === 0 && !q.trim() ? (
                   <div className="res-empty">Type to search, or add a new one.</div>
