@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Combobox } from "@/components/ds/combobox";
-import { Card } from "@/components/ds/card";
+import { Dialog } from "@/components/ds/dialog";
 import { Button } from "@/components/ds/button";
 import { Input } from "@/components/ds/input";
 import { Field } from "@/components/ds/field";
@@ -39,56 +39,64 @@ function QuickAddRacket({ customerId, onCreated, onCancel }: { customerId: strin
   const canSave = mode === "database" ? !!model : !!(brand.trim() || series.trim() || manualModel.trim());
 
   return (
-    <Card tone="sunken" padding="16px" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <div className="lab">Add racket</div>
-      <div className="tabs-lite" role="tablist">
-        <button type="button" className={"tab-lite" + (mode === "database" ? " on" : "")} onClick={() => setMode("database")}>
-          From racket database
-        </button>
-        <button type="button" className={"tab-lite" + (mode === "manual" ? " on" : "")} onClick={() => setMode("manual")}>
-          Manual entry
-        </button>
-      </div>
-      {mode === "database" ? (
-        <RacketModelPicker initialModel={null} onModelChange={setModel} />
-      ) : (
-        <div className="form-grid">
-          <Field label="Brand">
-            <Input value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="Yonex" style={{ width: "100%" }} />
-          </Field>
-          <Field label="Series">
-            <Input value={series} onChange={(e) => setSeries(e.target.value)} placeholder="EZONE" style={{ width: "100%" }} />
-          </Field>
-          <Field label="Model">
-            <Input value={manualModel} onChange={(e) => setManualModel(e.target.value)} placeholder="100" style={{ width: "100%" }} />
-          </Field>
+    <Dialog
+      open
+      title="Add racket"
+      onClose={onCancel}
+      width={760}
+      footer={
+        <>
+          <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={saving || !canSave}
+            onClick={async () => {
+              setSaving(true);
+              const created = await quickCreateRacketForJob(
+                customerId,
+                mode === "database" ? { racketModelId: model!.id, nickname: nickname || null } : { brand: brand || null, series: series || null, model: manualModel || null, nickname: nickname || null },
+              );
+              setSaving(false);
+              onCreated(created.id);
+            }}
+          >
+            {saving ? "Saving…" : "Save racket"}
+          </Button>
+        </>
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div className="tabs-lite" role="tablist">
+          <button type="button" className={"tab-lite" + (mode === "database" ? " on" : "")} onClick={() => setMode("database")}>
+            From racket database
+          </button>
+          <button type="button" className={"tab-lite" + (mode === "manual" ? " on" : "")} onClick={() => setMode("manual")}>
+            Manual entry
+          </button>
         </div>
-      )}
-      <Field label="Nickname" hint="Optional — helps tell identical rackets apart">
-        <Input value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="Match racket #1" style={{ width: "100%" }} />
-      </Field>
-      <div style={{ display: "flex", gap: 8 }}>
-        <Button
-          type="button"
-          size="sm"
-          disabled={saving || !canSave}
-          onClick={async () => {
-            setSaving(true);
-            const created = await quickCreateRacketForJob(
-              customerId,
-              mode === "database" ? { racketModelId: model!.id, nickname: nickname || null } : { brand: brand || null, series: series || null, model: manualModel || null, nickname: nickname || null },
-            );
-            setSaving(false);
-            onCreated(created.id);
-          }}
-        >
-          {saving ? "Saving…" : "Save racket"}
-        </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-          Cancel
-        </Button>
+        {mode === "database" ? (
+          <RacketModelPicker initialModel={null} onModelChange={setModel} />
+        ) : (
+          <div className="form-grid">
+            <Field label="Brand">
+              <Input value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="Yonex" style={{ width: "100%" }} />
+            </Field>
+            <Field label="Series">
+              <Input value={series} onChange={(e) => setSeries(e.target.value)} placeholder="EZONE" style={{ width: "100%" }} />
+            </Field>
+            <Field label="Model">
+              <Input value={manualModel} onChange={(e) => setManualModel(e.target.value)} placeholder="100" style={{ width: "100%" }} />
+            </Field>
+          </div>
+        )}
+        <Field label="Nickname" hint="Optional — helps tell identical rackets apart">
+          <Input value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="Match racket #1" style={{ width: "100%" }} />
+        </Field>
       </div>
-    </Card>
+    </Dialog>
   );
 }
 

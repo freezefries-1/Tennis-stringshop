@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties, type HTMLAttributes } from "react";
+import { useState, type CSSProperties, type HTMLAttributes, type MouseEvent } from "react";
 
 type CardTone = "default" | "sunken" | "brand" | "inverse";
 
@@ -27,11 +27,33 @@ export function Card({
   tone = "default",
   interactive = false,
   style,
+  className,
+  onClick,
+  onKeyDown,
+  tabIndex,
+  role,
   ...rest
 }: CardProps) {
   const [hover, setHover] = useState(false);
+  // An interactive Card with no tabIndex/role/keyboard handling of its own
+  // (the common case — every call site just passes onClick) was reachable by
+  // mouse only. Supplying Enter/Space activation and a focus-visible outline
+  // here fixes every clickable card across the app at once, rather than
+  // leaving each call site to remember to do it.
+  const keyboardActivatable = interactive && !!onClick;
   return (
     <div
+      className={keyboardActivatable ? [className, "ds-card-interactive"].filter(Boolean).join(" ") : className}
+      role={keyboardActivatable ? (role ?? "button") : role}
+      tabIndex={keyboardActivatable ? (tabIndex ?? 0) : tabIndex}
+      onClick={onClick}
+      onKeyDown={(e) => {
+        if (keyboardActivatable && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          onClick?.(e as unknown as MouseEvent<HTMLDivElement>);
+        }
+        onKeyDown?.(e);
+      }}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{

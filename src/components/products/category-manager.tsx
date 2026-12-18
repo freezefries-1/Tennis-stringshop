@@ -5,6 +5,7 @@ import { Field } from "@/components/ds/field";
 import { Input } from "@/components/ds/input";
 import { Button } from "@/components/ds/button";
 import { Icon } from "@/components/ds/icon";
+import { useConfirm } from "@/components/ds/use-confirm";
 import { createProductCategoryAction, deleteProductCategoryAction, renameProductCategoryAction, setProductCategoryArchivedAction } from "@/app/products/actions";
 import type { ProductCategory } from "@/lib/products";
 
@@ -20,9 +21,11 @@ export function CategoryManager({ initialCategories }: { initialCategories: Prod
   const [newName, setNewName] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { confirm, dialog } = useConfirm();
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {dialog}
       {categories.map((c) =>
         editingId === c.id ? (
           <div key={c.id} style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
@@ -82,12 +85,13 @@ export function CategoryManager({ initialCategories }: { initialCategories: Prod
               <button
                 type="button"
                 onClick={async () => {
-                  if (!confirm(`Delete the "${c.name}" category? Only possible while no products use it.`)) return;
+                  if (!(await confirm({ title: "Delete category?", description: `"${c.name}" can only be deleted while no products use it.`, confirmLabel: "Delete", tone: "danger" }))) return;
                   const result = await deleteProductCategoryAction(c.id);
                   if (result === "in_use") {
-                    alert("This category still has products on it — archive it instead, or move those products to another category first.");
+                    setError("This category still has products on it — archive it instead, or move those products to another category first.");
                     return;
                   }
+                  setError(null);
                   setCategories((prev) => prev.filter((x) => x.id !== c.id));
                 }}
                 aria-label={`Delete ${c.name}`}

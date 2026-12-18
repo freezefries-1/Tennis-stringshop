@@ -26,7 +26,6 @@ export function DeleteRacketButton({ customerId, racketId }: { customerId: strin
             variant="danger"
             disabled={pending}
             onClick={() => {
-              if (!confirm("Really delete this racket permanently? This cannot be undone.")) return;
               startTransition(async () => {
                 const result = await deleteRacketAction(customerId, racketId);
                 if (result.status === "deleted") {

@@ -5,6 +5,7 @@ import { Field } from "@/components/ds/field";
 import { Input } from "@/components/ds/input";
 import { Button } from "@/components/ds/button";
 import { Icon } from "@/components/ds/icon";
+import { useConfirm } from "@/components/ds/use-confirm";
 import { createPatternDefaultAction, deletePatternDefaultAction, updatePatternDefaultAction } from "@/app/settings/actions";
 import type { StringPatternDefault } from "@/lib/string-usage";
 
@@ -66,6 +67,7 @@ export function PatternDefaultsManager({ initialRows }: { initialRows: StringPat
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [addError, setAddError] = useState<string | null>(null);
+  const { confirm, dialog } = useConfirm();
 
   const startEdit = (row: StringPatternDefault) => {
     setEditingId(row.id);
@@ -75,6 +77,7 @@ export function PatternDefaultsManager({ initialRows }: { initialRows: StringPat
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {dialog}
       {rows.length === 0 ? <div className="row-s">No pattern defaults yet — new jobs fall back to the global default below.</div> : null}
       {rows.map((row) =>
         editingId === row.id ? (
@@ -115,7 +118,7 @@ export function PatternDefaultsManager({ initialRows }: { initialRows: StringPat
               <button
                 type="button"
                 onClick={async () => {
-                  if (!confirm(`Remove the ${row.pattern} default? Jobs for that pattern will fall back to the global default.`)) return;
+                  if (!(await confirm({ title: "Remove pattern default?", description: `Jobs for ${row.pattern} will fall back to the global default.`, confirmLabel: "Remove", tone: "danger" }))) return;
                   await deletePatternDefaultAction(row.id);
                   setRows((prev) => prev.filter((r) => r.id !== row.id));
                 }}

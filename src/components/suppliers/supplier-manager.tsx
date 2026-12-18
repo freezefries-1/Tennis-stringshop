@@ -5,6 +5,7 @@ import { Field } from "@/components/ds/field";
 import { Input } from "@/components/ds/input";
 import { Button } from "@/components/ds/button";
 import { Icon } from "@/components/ds/icon";
+import { useConfirm } from "@/components/ds/use-confirm";
 import { createSupplierAction, deleteSupplierAction, renameSupplierAction, setSupplierActiveAction } from "@/app/suppliers/actions";
 import type { Supplier } from "@/lib/string-inventory";
 
@@ -21,9 +22,11 @@ export function SupplierManager({ initialSuppliers }: { initialSuppliers: Suppli
   const [newName, setNewName] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { confirm, dialog } = useConfirm();
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {dialog}
       {suppliers.map((s) =>
         editingId === s.id ? (
           <div key={s.id} style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
@@ -83,10 +86,11 @@ export function SupplierManager({ initialSuppliers }: { initialSuppliers: Suppli
               <button
                 type="button"
                 onClick={async () => {
-                  if (!confirm(`Delete the "${s.name}" supplier? Only possible while nothing on file uses it.`)) return;
+                  if (!(await confirm({ title: "Delete supplier?", description: `"${s.name}" can only be deleted while nothing on file uses it.`, confirmLabel: "Delete", tone: "danger" }))) return;
+                  setError(null);
                   const result = await deleteSupplierAction(s.id);
                   if (result === "in_use") {
-                    alert("This supplier is already on a batch or a product — archive it instead.");
+                    setError("This supplier is already on a batch or a product — archive it instead.");
                     return;
                   }
                   setSuppliers((prev) => prev.filter((x) => x.id !== s.id));

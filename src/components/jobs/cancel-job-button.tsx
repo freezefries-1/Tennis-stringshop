@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ds/button";
+import { useConfirm } from "@/components/ds/use-confirm";
 import { changeJobStatusAction } from "@/app/jobs/actions";
 import type { JobStatus } from "@/lib/jobs";
 
@@ -17,6 +18,7 @@ export function CancelJobButton({ jobId, status }: { jobId: string; status: JobS
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const { confirm, dialog } = useConfirm();
 
   if (status === "cancelled") return null;
 
@@ -24,15 +26,16 @@ export function CancelJobButton({ jobId, status }: { jobId: string; status: JobS
 
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+      {dialog}
       <Button
         size="sm"
         variant="secondary"
         disabled={pending}
-        onClick={() => {
-          const message = stockConsumed
-            ? "Cancel this job? Any SportCraft stock already deducted for it will be added back to inventory. The job itself isn't deleted — its history stays on file."
-            : "Cancel this job? It isn't deleted — its history stays on file, marked cancelled.";
-          if (!confirm(message)) return;
+        onClick={async () => {
+          const description = stockConsumed
+            ? "Any SportCraft stock already deducted for it will be added back to inventory. The job itself isn't deleted — its history stays on file."
+            : "It isn't deleted — its history stays on file, marked cancelled.";
+          if (!(await confirm({ title: "Cancel this job?", description, confirmLabel: "Cancel job" }))) return;
           startTransition(async () => {
             const result = await changeJobStatusAction(jobId, "cancelled");
             if (!result.ok) {

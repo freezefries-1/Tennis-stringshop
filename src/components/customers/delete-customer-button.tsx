@@ -26,7 +26,6 @@ export function DeleteCustomerButton({ customerId }: { customerId: string }) {
             variant="danger"
             disabled={pending}
             onClick={() => {
-              if (!confirm("Really delete this customer permanently? This cannot be undone.")) return;
               startTransition(async () => {
                 const result = await deleteCustomerAction(customerId);
                 if (result.status === "deleted") {

@@ -27,7 +27,6 @@ export function DeleteModelButton({ modelId }: { modelId: string }) {
             variant="danger"
             disabled={pending}
             onClick={() => {
-              if (!confirm("Really delete this racket model permanently? This cannot be undone.")) return;
               startTransition(async () => {
                 const result = await deleteModelAction(modelId);
                 if (result.status === "deleted") {

@@ -28,7 +28,6 @@ export function DeleteBatchButton({ batchId, productId }: { batchId: string; pro
             variant="danger"
             disabled={pending}
             onClick={() => {
-              if (!confirm("Really delete this batch permanently? This cannot be undone.")) return;
               startTransition(async () => {
                 const result = await deleteStringBatchAction(batchId, productId);
                 setConfirming(false);

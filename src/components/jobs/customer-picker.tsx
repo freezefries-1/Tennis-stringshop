@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Combobox } from "@/components/ds/combobox";
-import { Card } from "@/components/ds/card";
+import { Dialog } from "@/components/ds/dialog";
 import { Input } from "@/components/ds/input";
 import { Field } from "@/components/ds/field";
 import { Button } from "@/components/ds/button";
@@ -21,8 +21,31 @@ function QuickAddCustomer({ initialName, onCreated, onCancel }: { initialName: s
   const [saving, setSaving] = useState(false);
 
   return (
-    <Card tone="sunken" padding="16px" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <div className="lab">Add customer</div>
+    <Dialog
+      open
+      title="Add customer"
+      onClose={onCancel}
+      footer={
+        <>
+          <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={saving || !name.trim() || !phone.trim()}
+            onClick={async () => {
+              setSaving(true);
+              const created = await quickCreateCustomerForJob(name, phone);
+              setSaving(false);
+              onCreated(created);
+            }}
+          >
+            {saving ? "Saving…" : "Save customer"}
+          </Button>
+        </>
+      }
+    >
       <div className="form-grid">
         <Field label="Name" required>
           <Input value={name} onChange={(e) => setName(e.target.value)} style={{ width: "100%" }} />
@@ -31,25 +54,7 @@ function QuickAddCustomer({ initialName, onCreated, onCancel }: { initialName: s
           <Input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" style={{ width: "100%" }} />
         </Field>
       </div>
-      <div style={{ display: "flex", gap: 8 }}>
-        <Button
-          type="button"
-          size="sm"
-          disabled={saving || !name.trim() || !phone.trim()}
-          onClick={async () => {
-            setSaving(true);
-            const created = await quickCreateCustomerForJob(name, phone);
-            setSaving(false);
-            onCreated(created);
-          }}
-        >
-          {saving ? "Saving…" : "Save customer"}
-        </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-          Cancel
-        </Button>
-      </div>
-    </Card>
+    </Dialog>
   );
 }
 

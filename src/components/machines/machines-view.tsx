@@ -8,6 +8,7 @@ import { Input } from "@/components/ds/input";
 import { Field } from "@/components/ds/field";
 import { Icon } from "@/components/ds/icon";
 import { Badge } from "@/components/ds/badge";
+import { useConfirm } from "@/components/ds/use-confirm";
 import { formatDate } from "@/lib/format";
 import type { MachineWithStats } from "@/lib/machines";
 import { archiveMachineAction, createMachineAction, markMachineCleanedAction, updateMachineAction } from "@/app/machines/actions";
@@ -25,6 +26,7 @@ function MachineCard({ machine }: { machine: MachineWithStats }) {
   const [notes, setNotes] = useState(machine.notes ?? "");
   const [pending, setPending] = useState(false);
   const archived = !!machine.archivedAt;
+  const { confirm, dialog } = useConfirm();
 
   if (editing) {
     return (
@@ -64,6 +66,7 @@ function MachineCard({ machine }: { machine: MachineWithStats }) {
 
   return (
     <Card padding="16px 20px">
+      {dialog}
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span style={{ flex: 1, fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 16 }}>{machine.name}</span>
         {archived ? <Badge tone="neutral">Archived</Badge> : machine.needsCleaning ? <Badge tone="warning">Needs cleaning</Badge> : null}
@@ -75,7 +78,7 @@ function MachineCard({ machine }: { machine: MachineWithStats }) {
           variant="ghost"
           disabled={pending}
           onClick={async () => {
-            if (!archived && !confirm(`Archive "${machine.name}"? Existing jobs keep showing it was used.`)) return;
+            if (!archived && !(await confirm({ title: "Archive machine?", description: `"${machine.name}" — existing jobs keep showing it was used.`, confirmLabel: "Archive" }))) return;
             setPending(true);
             await archiveMachineAction(machine.id, !archived);
             setPending(false);

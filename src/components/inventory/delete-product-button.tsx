@@ -27,7 +27,6 @@ export function DeleteProductButton({ productId }: { productId: string }) {
             variant="danger"
             disabled={pending}
             onClick={() => {
-              if (!confirm("Really delete this string product permanently? This cannot be undone.")) return;
               startTransition(async () => {
                 const result = await deleteStringProductAction(productId);
                 if (result.status === "deleted") {

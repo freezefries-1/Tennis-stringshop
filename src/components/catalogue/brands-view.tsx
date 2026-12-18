@@ -7,6 +7,7 @@ import { Input } from "@/components/ds/input";
 import { Field } from "@/components/ds/field";
 import { Icon } from "@/components/ds/icon";
 import { Badge } from "@/components/ds/badge";
+import { useConfirm } from "@/components/ds/use-confirm";
 import { fetchSeriesForBrand, type RacketBrand, type RacketSeries } from "@/components/customers/racket-picker-actions";
 import {
   archiveBrandAction,
@@ -21,6 +22,7 @@ function SeriesRow({ series }: { series: RacketSeries }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(series.name);
   const [archived, setArchived] = useState(!!series.archivedAt);
+  const { confirm, dialog } = useConfirm();
 
   if (editing) {
     return (
@@ -44,6 +46,7 @@ function SeriesRow({ series }: { series: RacketSeries }) {
 
   return (
     <div className="row">
+      {dialog}
       <div className="row-main">
         <div className="row-t">{name}</div>
       </div>
@@ -56,7 +59,7 @@ function SeriesRow({ series }: { series: RacketSeries }) {
           size="sm"
           variant="ghost"
           onClick={async () => {
-            if (!archived && !confirm(`Archive series "${name}"? It stays visible on existing racket models.`)) return;
+            if (!archived && !(await confirm({ title: "Archive series?", description: `"${name}" stays visible on existing racket models.`, confirmLabel: "Archive" }))) return;
             await archiveSeriesAction(series.id, !archived);
             setArchived((a) => !a);
           }}
@@ -76,6 +79,7 @@ function BrandCard({ brand, autoOpen }: { brand: RacketBrand; autoOpen?: boolean
   const [archived, setArchived] = useState(!!brand.archivedAt);
   const [addingSeries, setAddingSeries] = useState(!!autoOpen);
   const [newSeriesName, setNewSeriesName] = useState("");
+  const { confirm, dialog } = useConfirm();
 
   useEffect(() => {
     if (open && series === null) {
@@ -85,6 +89,7 @@ function BrandCard({ brand, autoOpen }: { brand: RacketBrand; autoOpen?: boolean
 
   return (
     <Card padding="16px 20px">
+      {dialog}
       <div
         role={editing ? undefined : "button"}
         tabIndex={editing ? undefined : 0}
@@ -143,7 +148,7 @@ function BrandCard({ brand, autoOpen }: { brand: RacketBrand; autoOpen?: boolean
               variant="ghost"
               onClick={async (e) => {
                 e.stopPropagation();
-                if (!archived && !confirm(`Archive brand "${name}"? It stays visible on existing racket models.`)) return;
+                if (!archived && !(await confirm({ title: "Archive brand?", description: `"${name}" stays visible on existing racket models.`, confirmLabel: "Archive" }))) return;
                 await archiveBrandAction(brand.id, !archived);
                 setArchived((a) => !a);
               }}

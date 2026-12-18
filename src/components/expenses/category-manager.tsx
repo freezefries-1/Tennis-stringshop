@@ -7,6 +7,7 @@ import { Input } from "@/components/ds/input";
 import { Field } from "@/components/ds/field";
 import { Icon } from "@/components/ds/icon";
 import { Badge } from "@/components/ds/badge";
+import { useConfirm } from "@/components/ds/use-confirm";
 import { createExpenseCategoryAction, renameExpenseCategoryAction, setExpenseCategoryArchivedAction, deleteExpenseCategoryAction } from "@/app/expenses/actions";
 import type { ExpenseCategory } from "@/lib/expenses";
 
@@ -16,6 +17,7 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
   const [archived, setArchived] = useState(!!category.archivedAt);
   const [deleted, setDeleted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { confirm, dialog } = useConfirm();
 
   if (deleted) return null;
 
@@ -42,6 +44,7 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
 
   return (
     <div className="row">
+      {dialog}
       <div className="row-main">
         <div className="row-t">{name}</div>
         {error ? <div className="row-s" style={{ color: "var(--signal-danger)" }}>{error}</div> : null}
@@ -55,7 +58,7 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
           size="sm"
           variant="ghost"
           onClick={async () => {
-            if (!archived && !confirm(`Archive category "${name}"? It stays visible on existing expenses but won't be offered for new ones.`)) return;
+            if (!archived && !(await confirm({ title: "Archive category?", description: `"${name}" stays visible on existing expenses but won't be offered for new ones.`, confirmLabel: "Archive" }))) return;
             await setExpenseCategoryArchivedAction(category.id, !archived);
             setArchived((a) => !a);
           }}
@@ -67,7 +70,7 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
           variant="ghost"
           style={{ color: "var(--signal-danger)" }}
           onClick={async () => {
-            if (!confirm(`Delete category "${name}"? Only possible if no expense uses it.`)) return;
+            if (!(await confirm({ title: "Delete category?", description: `"${name}" can only be deleted if no expense uses it.`, confirmLabel: "Delete", tone: "danger" }))) return;
             const result = await deleteExpenseCategoryAction(category.id);
             if (!result.ok) {
               setError("In use by existing expenses — archive instead of deleting.");

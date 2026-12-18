@@ -26,7 +26,6 @@ export function DeleteJobButton({ jobId }: { jobId: string }) {
             variant="danger"
             disabled={pending}
             onClick={() => {
-              if (!confirm("Really delete this job permanently? This cannot be undone.")) return;
               startTransition(async () => {
                 const result = await deleteJobAction(jobId);
                 if (result.status === "deleted") {
