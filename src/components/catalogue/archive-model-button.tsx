@@ -3,12 +3,14 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ds/button";
 import { useConfirm } from "@/components/ds/use-confirm";
+import { useToast } from "@/components/ds/toast";
 import { archiveModelAction } from "@/app/catalogue/actions";
 
 export function ArchiveModelButton({ modelId, archived }: { modelId: string; archived: boolean }) {
   const [pending, startTransition] = useTransition();
   const [done, setDone] = useState(archived);
   const { confirm, dialog } = useConfirm();
+  const toast = useToast();
 
   return (
     <>
@@ -22,6 +24,7 @@ export function ArchiveModelButton({ modelId, archived }: { modelId: string; arc
           startTransition(async () => {
             await archiveModelAction(modelId, !done);
             setDone((d) => !d);
+            toast(done ? "Model unarchived" : "Model archived");
           });
         }}
       >

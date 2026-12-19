@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ds/input";
 import { Card } from "@/components/ds/card";
+import { EmptyState } from "@/components/ds/empty-state";
 import { Badge } from "@/components/ds/badge";
 import { Button } from "@/components/ds/button";
 import { Dialog } from "@/components/ds/dialog";
@@ -74,7 +75,9 @@ export function CatalogueView({ models, brands }: { models: RacketModelWithNames
 
       {filtered.length === 0 ? (
         <Card>
-          <div className="rec-empty">{models.length === 0 ? "No racket models yet. Add the first one to get started." : `No match for “${q}”.`}</div>
+          <EmptyState icon={models.length === 0 ? "library" : "search"}>
+            {models.length === 0 ? "No racket models yet. Add the first one to get started." : `No match for “${q}”.`}
+          </EmptyState>
         </Card>
       ) : (
         <>

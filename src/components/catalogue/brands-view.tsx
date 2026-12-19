@@ -8,6 +8,7 @@ import { Field } from "@/components/ds/field";
 import { Icon } from "@/components/ds/icon";
 import { Badge } from "@/components/ds/badge";
 import { useConfirm } from "@/components/ds/use-confirm";
+import { useToast } from "@/components/ds/toast";
 import { fetchSeriesForBrand, type RacketBrand, type RacketSeries } from "@/components/customers/racket-picker-actions";
 import {
   archiveBrandAction,
@@ -23,6 +24,7 @@ function SeriesRow({ series }: { series: RacketSeries }) {
   const [name, setName] = useState(series.name);
   const [archived, setArchived] = useState(!!series.archivedAt);
   const { confirm, dialog } = useConfirm();
+  const toast = useToast();
 
   if (editing) {
     return (
@@ -62,6 +64,7 @@ function SeriesRow({ series }: { series: RacketSeries }) {
             if (!archived && !(await confirm({ title: "Archive series?", description: `"${name}" stays visible on existing racket models.`, confirmLabel: "Archive" }))) return;
             await archiveSeriesAction(series.id, !archived);
             setArchived((a) => !a);
+            toast(archived ? "Series unarchived" : "Series archived");
           }}
         >
           {archived ? "Unarchive" : "Archive"}
@@ -80,6 +83,7 @@ function BrandCard({ brand, autoOpen }: { brand: RacketBrand; autoOpen?: boolean
   const [addingSeries, setAddingSeries] = useState(!!autoOpen);
   const [newSeriesName, setNewSeriesName] = useState("");
   const { confirm, dialog } = useConfirm();
+  const toast = useToast();
 
   useEffect(() => {
     if (open && series === null) {
@@ -151,6 +155,7 @@ function BrandCard({ brand, autoOpen }: { brand: RacketBrand; autoOpen?: boolean
                 if (!archived && !(await confirm({ title: "Archive brand?", description: `"${name}" stays visible on existing racket models.`, confirmLabel: "Archive" }))) return;
                 await archiveBrandAction(brand.id, !archived);
                 setArchived((a) => !a);
+                toast(archived ? "Brand unarchived" : "Brand archived");
               }}
             >
               {archived ? "Unarchive" : "Archive"}

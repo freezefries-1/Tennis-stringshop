@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ds/card";
+import { EmptyState } from "@/components/ds/empty-state";
 import { Button } from "@/components/ds/button";
 import { Input } from "@/components/ds/input";
 import { Field } from "@/components/ds/field";
 import { Icon } from "@/components/ds/icon";
 import { Badge } from "@/components/ds/badge";
 import { useConfirm } from "@/components/ds/use-confirm";
+import { useToast } from "@/components/ds/toast";
 import { formatDate } from "@/lib/format";
 import type { MachineWithStats } from "@/lib/machines";
 import { archiveMachineAction, createMachineAction, markMachineCleanedAction, updateMachineAction } from "@/app/machines/actions";
@@ -27,6 +29,7 @@ function MachineCard({ machine }: { machine: MachineWithStats }) {
   const [pending, setPending] = useState(false);
   const archived = !!machine.archivedAt;
   const { confirm, dialog } = useConfirm();
+  const toast = useToast();
 
   if (editing) {
     return (
@@ -82,6 +85,7 @@ function MachineCard({ machine }: { machine: MachineWithStats }) {
             setPending(true);
             await archiveMachineAction(machine.id, !archived);
             setPending(false);
+            toast(archived ? "Machine unarchived" : "Machine archived");
             router.refresh();
           }}
         >
@@ -136,7 +140,7 @@ export function MachinesView({ machines }: { machines: MachineWithStats[] }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       {machines.length === 0 && !addingMachine ? (
         <Card>
-          <div className="rec-empty">No machines yet. Add one to start tracking jobs per machine.</div>
+          <EmptyState icon="cog">No machines yet. Add one to start tracking jobs per machine.</EmptyState>
         </Card>
       ) : (
         machines.map((m) => <MachineCard key={m.id} machine={m} />)

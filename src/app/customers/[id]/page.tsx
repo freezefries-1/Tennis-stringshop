@@ -9,6 +9,7 @@ import { Button } from "@/components/ds/button";
 import { Badge } from "@/components/ds/badge";
 import { IconButton } from "@/components/ds/icon-button";
 import { SpecList, type SpecListItem } from "@/components/ds/spec-list";
+import { Avatar } from "@/components/ds/avatar";
 import { CustomerProfileTabs } from "@/components/customers/customer-profile-tabs";
 import { AddRacketButton } from "@/components/customers/add-racket-button";
 import { ArchiveCustomerButton } from "@/components/customers/archive-customer-button";
@@ -37,16 +38,19 @@ export default async function CustomerProfilePage({ params }: { params: Promise<
   return (
     <div className="ph-wrap" style={{ maxWidth: 960 }}>
       <div className="profile-head">
-        <div>
-          <div className="profile-id num">{customer.code}</div>
-          <h2 className="profile-name">
-            {customer.name}
-            {customer.archivedAt ? (
-              <span style={{ marginLeft: 10 }}>
-                <Badge tone="neutral">Archived</Badge>
-              </span>
-            ) : null}
-          </h2>
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <Avatar name={customer.name} seed={customer.id} size={48} />
+          <div>
+            <div className="profile-id num">{customer.code}</div>
+            <h2 className="profile-name">
+              {customer.name}
+              {customer.archivedAt ? (
+                <span style={{ marginLeft: 10 }}>
+                  <Badge tone="neutral">Archived</Badge>
+                </span>
+              ) : null}
+            </h2>
+          </div>
         </div>
         <div className="profile-actions">
           <AddRacketButton customerId={customer.id} />

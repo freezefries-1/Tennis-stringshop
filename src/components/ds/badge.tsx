@@ -19,7 +19,7 @@ const TONES: Record<BadgeTone, { background: string; color: string; border: stri
 
 export function Badge({ children, tone = "neutral", dot = false, style, ...rest }: BadgeProps) {
   const t = TONES[tone] || TONES.neutral;
-  const dotStyle: CSSProperties = { width: 5, height: 5, borderRadius: "50%", background: t.color };
+  const dotStyle: CSSProperties = { width: 5, height: 5, borderRadius: "50%", background: t.color, transition: "background-color var(--duration-fast) var(--ease-standard)" };
   return (
     <span
       style={{
@@ -32,6 +32,7 @@ export function Badge({ children, tone = "neutral", dot = false, style, ...rest 
         background: t.background,
         color: t.color,
         border: "1px solid " + t.border,
+        transition: "var(--transition-control)",
         fontFamily: "var(--font-mono)",
         fontSize: "var(--text-mono-s)",
         letterSpacing: "var(--ls-mono-s)",

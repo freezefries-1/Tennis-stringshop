@@ -8,6 +8,7 @@ import { Field } from "@/components/ds/field";
 import { Icon } from "@/components/ds/icon";
 import { Badge } from "@/components/ds/badge";
 import { useConfirm } from "@/components/ds/use-confirm";
+import { useToast } from "@/components/ds/toast";
 import { createExpenseCategoryAction, renameExpenseCategoryAction, setExpenseCategoryArchivedAction, deleteExpenseCategoryAction } from "@/app/expenses/actions";
 import type { ExpenseCategory } from "@/lib/expenses";
 
@@ -18,6 +19,7 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
   const [deleted, setDeleted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { confirm, dialog } = useConfirm();
+  const toast = useToast();
 
   if (deleted) return null;
 
@@ -61,6 +63,7 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
             if (!archived && !(await confirm({ title: "Archive category?", description: `"${name}" stays visible on existing expenses but won't be offered for new ones.`, confirmLabel: "Archive" }))) return;
             await setExpenseCategoryArchivedAction(category.id, !archived);
             setArchived((a) => !a);
+            toast(archived ? "Category unarchived" : "Category archived");
           }}
         >
           {archived ? "Unarchive" : "Archive"}
@@ -77,6 +80,7 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
               return;
             }
             setDeleted(true);
+            toast("Category deleted");
           }}
         >
           Delete

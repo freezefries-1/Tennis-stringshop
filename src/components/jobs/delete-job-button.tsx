@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ds/button";
+import { useToast } from "@/components/ds/toast";
 import { deleteJobAction } from "@/app/jobs/actions";
 
 /** Permanent delete — separate from the status control's "Cancelled" state,
@@ -13,6 +14,7 @@ export function DeleteJobButton({ jobId }: { jobId: string }) {
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   if (confirming) {
     return (
@@ -29,6 +31,7 @@ export function DeleteJobButton({ jobId }: { jobId: string }) {
               startTransition(async () => {
                 const result = await deleteJobAction(jobId);
                 if (result.status === "deleted") {
+                  toast("Job deleted");
                   router.push("/jobs");
                 } else {
                   setError(result.message ?? "Could not delete this job.");

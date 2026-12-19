@@ -6,6 +6,7 @@ import { Input } from "@/components/ds/input";
 import { Button } from "@/components/ds/button";
 import { Icon } from "@/components/ds/icon";
 import { useConfirm } from "@/components/ds/use-confirm";
+import { useToast } from "@/components/ds/toast";
 import { createSupplierAction, deleteSupplierAction, renameSupplierAction, setSupplierActiveAction } from "@/app/suppliers/actions";
 import type { Supplier } from "@/lib/string-inventory";
 
@@ -23,6 +24,7 @@ export function SupplierManager({ initialSuppliers }: { initialSuppliers: Suppli
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { confirm, dialog } = useConfirm();
+  const toast = useToast();
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -77,6 +79,7 @@ export function SupplierManager({ initialSuppliers }: { initialSuppliers: Suppli
                 onClick={async () => {
                   await setSupplierActiveAction(s.id, !s.active);
                   setSuppliers((prev) => prev.map((x) => (x.id === s.id ? { ...x, active: !x.active } : x)));
+                  toast(s.active ? "Supplier archived" : "Supplier unarchived");
                 }}
                 aria-label={s.active ? `Archive ${s.name}` : `Unarchive ${s.name}`}
                 style={{ border: "none", background: "none", color: "var(--ink-400)", cursor: "pointer", padding: 6 }}
@@ -94,6 +97,7 @@ export function SupplierManager({ initialSuppliers }: { initialSuppliers: Suppli
                     return;
                   }
                   setSuppliers((prev) => prev.filter((x) => x.id !== s.id));
+                  toast("Supplier deleted");
                 }}
                 aria-label={`Delete ${s.name}`}
                 style={{ border: "none", background: "none", color: "var(--ink-400)", cursor: "pointer", padding: 6 }}

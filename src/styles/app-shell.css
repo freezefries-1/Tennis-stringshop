@@ -51,6 +51,13 @@ a.nav-i:hover,a.mnav-i:hover,a.sheet-i:hover,a.row:hover{color:var(--ink-700);bo
 .dlg-scrim{padding:0;align-items:stretch}
 .dlg-card{max-width:none!important;width:100%;height:100%;max-height:100%;border-radius:0;border:none}
 }
+/* Toast stack — see src/components/ds/toast.tsx. The container itself never animates (plain position:fixed,
+   nothing else); only each toast card transitions its own opacity/transform via inline style, a CSS
+   transition rather than a @keyframes animation, which is what keeps this safe (no lingering "in effect"
+   state after it settles, unlike the fill-mode:both animation that broke Dialog stacking earlier). */
+.toast-stack{position:fixed;bottom:20px;right:20px;z-index:90;display:flex;flex-direction:column;gap:10px;max-width:360px;pointer-events:none}
+.toast-card{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:var(--radius-md);background:var(--surface-card);border:1px solid var(--border-hairline);box-shadow:var(--shadow-overlay);pointer-events:auto;transition:opacity var(--duration-base) var(--ease-standard),transform var(--duration-base) var(--ease-standard)}
+@media(max-width:700px){.toast-stack{left:16px;right:16px;bottom:76px;max-width:none}}
 .body{flex:1;padding:24px 24px 56px}
 /* No entrance animation on .body or .dash>* — deliberately. An element with any CSS Animation targeting
    opacity (even finished, with fill-mode:both holding its end state) establishes its own stacking context
@@ -180,6 +187,7 @@ a.nav-i:hover,a.mnav-i:hover,a.sheet-i:hover,a.row:hover{color:var(--ink-700);bo
 .dtable tr:last-child td{border-bottom:none}
 .dtable tbody tr{cursor:pointer;transition:background 120ms}
 .dtable tbody tr:hover{background:var(--paper-050)}
+.dtable tbody tr:active{background:var(--paper-100)}
 .dtable tbody tr:focus-visible{outline:2px solid var(--court-500);outline-offset:-2px;background:var(--paper-050)}
 .ds-card-interactive:focus-visible{outline:2px solid var(--court-500);outline-offset:2px}
 .dtable td.num,.dtable th.num{text-align:right}

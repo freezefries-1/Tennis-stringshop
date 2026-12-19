@@ -4,7 +4,9 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ds/input";
 import { Card } from "@/components/ds/card";
+import { EmptyState } from "@/components/ds/empty-state";
 import { Badge } from "@/components/ds/badge";
+import { Avatar } from "@/components/ds/avatar";
 import type { CustomerListRow } from "@/lib/customers";
 import { formatCents, formatDate } from "@/lib/format";
 
@@ -58,9 +60,9 @@ export function CustomersView({ customers: allCustomers }: { customers: Customer
 
       {filtered.length === 0 ? (
         <Card>
-          <div className="rec-empty">
+          <EmptyState icon={customers.length === 0 ? "users" : "search"}>
             {customers.length === 0 ? "No customers yet. Add the first one to get started." : `No match for “${q}”.`}
-          </div>
+          </EmptyState>
         </Card>
       ) : (
         <>
@@ -83,12 +85,13 @@ export function CustomersView({ customers: allCustomers }: { customers: Customer
                   {filtered.map((c) => (
                     <tr key={c.id} onClick={() => goTo(c.id)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && goTo(c.id)}>
                       <td>
-                        {c.name}
-                        {c.archivedAt ? (
-                          <span style={{ marginLeft: 8 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                          <Avatar name={c.name} seed={c.id} size={28} />
+                          {c.name}
+                          {c.archivedAt ? (
                             <Badge tone="neutral">Archived</Badge>
-                          </span>
-                        ) : null}
+                          ) : null}
+                        </div>
                       </td>
                       <td className="num">{c.code}</td>
                       <td className="num">{c.phone}</td>
@@ -108,13 +111,10 @@ export function CustomersView({ customers: allCustomers }: { customers: Customer
             {filtered.map((c) => (
               <Card key={c.id} interactive onClick={() => goTo(c.id)} className="ccard">
                 <div className="ccard-top">
-                  <span className="ccard-name">
+                  <span className="ccard-name" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <Avatar name={c.name} seed={c.id} size={28} />
                     {c.name}
-                    {c.archivedAt ? (
-                      <span style={{ marginLeft: 8 }}>
-                        <Badge tone="neutral">Archived</Badge>
-                      </span>
-                    ) : null}
+                    {c.archivedAt ? <Badge tone="neutral">Archived</Badge> : null}
                   </span>
                   <span className="row-s num">{c.code}</span>
                 </div>

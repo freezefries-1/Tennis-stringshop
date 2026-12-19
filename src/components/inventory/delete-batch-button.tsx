@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ds/button";
+import { useToast } from "@/components/ds/toast";
 import { deleteStringBatchAction } from "@/app/inventory/actions";
 
 /** Permanent delete — reserved for a mistaken receipt (e.g. a batch
@@ -15,6 +16,7 @@ export function DeleteBatchButton({ batchId, productId }: { batchId: string; pro
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   if (confirming) {
     return (
@@ -32,6 +34,7 @@ export function DeleteBatchButton({ batchId, productId }: { batchId: string; pro
                 const result = await deleteStringBatchAction(batchId, productId);
                 setConfirming(false);
                 if (result.status === "deleted") {
+                  toast("Batch deleted");
                   router.refresh();
                 } else {
                   setError("Some of this batch has been sold, used, or adjusted, so it can't be deleted — use Edit batch instead.");

@@ -45,12 +45,16 @@ export function Tabs({ items, value, defaultValue, onChange, style, ...rest }: T
               background: "transparent",
               border: "none",
               cursor: "pointer",
-              borderBottom: "2px solid " + (on ? "var(--court-600)" : "transparent"),
+              borderBottomWidth: 2,
+              borderBottomStyle: "solid",
+              borderBottomColor: on ? "var(--court-600)" : "transparent",
               marginBottom: -1,
               fontFamily: "var(--font-body)",
               fontSize: "var(--text-body-m)",
               fontWeight: on ? "var(--weight-medium)" : "var(--weight-regular)",
               color: on ? "var(--text-primary)" : hover === it.value ? "var(--ink-700)" : "var(--text-muted)",
+              // Explicit longhand (not the borderBottom shorthand) so --transition-control's
+              // border-color entry has an unambiguous target to animate on tab switch.
               transition: "var(--transition-control)",
             }}
           >

@@ -6,6 +6,7 @@ import { Input } from "@/components/ds/input";
 import { Button } from "@/components/ds/button";
 import { Icon } from "@/components/ds/icon";
 import { useConfirm } from "@/components/ds/use-confirm";
+import { useToast } from "@/components/ds/toast";
 import { createPatternDefaultAction, deletePatternDefaultAction, updatePatternDefaultAction } from "@/app/settings/actions";
 import type { StringPatternDefault } from "@/lib/string-usage";
 
@@ -68,6 +69,7 @@ export function PatternDefaultsManager({ initialRows }: { initialRows: StringPat
   const [editError, setEditError] = useState<string | null>(null);
   const [addError, setAddError] = useState<string | null>(null);
   const { confirm, dialog } = useConfirm();
+  const toast = useToast();
 
   const startEdit = (row: StringPatternDefault) => {
     setEditingId(row.id);
@@ -121,6 +123,7 @@ export function PatternDefaultsManager({ initialRows }: { initialRows: StringPat
                   if (!(await confirm({ title: "Remove pattern default?", description: `Jobs for ${row.pattern} will fall back to the global default.`, confirmLabel: "Remove", tone: "danger" }))) return;
                   await deletePatternDefaultAction(row.id);
                   setRows((prev) => prev.filter((r) => r.id !== row.id));
+                  toast("Pattern default removed");
                 }}
                 aria-label={`Remove ${row.pattern}`}
                 style={{ border: "none", background: "none", color: "var(--ink-400)", cursor: "pointer", padding: 6 }}

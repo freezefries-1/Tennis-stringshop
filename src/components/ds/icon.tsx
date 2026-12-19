@@ -34,6 +34,8 @@ import {
   Wallet,
   TrendingUp,
   Cog,
+  CheckCircle2,
+  Info,
   type LucideIcon,
 } from "lucide-react";
 
@@ -73,6 +75,8 @@ const ICONS: Record<string, LucideIcon> = {
   wallet: Wallet,
   "trending-up": TrendingUp,
   cog: Cog,
+  "check-circle": CheckCircle2,
+  info: Info,
 };
 
 export interface IconProps {

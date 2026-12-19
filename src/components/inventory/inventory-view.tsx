@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ds/input";
 import { Card } from "@/components/ds/card";
+import { EmptyState } from "@/components/ds/empty-state";
 import { Badge } from "@/components/ds/badge";
 import { formatCents, formatMoney0 } from "@/lib/format";
 import { ExportCsvButtons } from "./export-csv-buttons";
@@ -108,7 +109,9 @@ export function InventoryView({ products, summary, brands, materials }: { produc
 
       {filtered.length === 0 ? (
         <Card>
-          <div className="rec-empty">{products.length === 0 ? "No string products yet. Receive stock to get started." : "No match for the current search/filters."}</div>
+          <EmptyState icon={products.length === 0 ? "layers" : "search"}>
+            {products.length === 0 ? "No string products yet. Receive stock to get started." : "No match for the current search/filters."}
+          </EmptyState>
         </Card>
       ) : (
         <>

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ds/button";
+import { useToast } from "@/components/ds/toast";
 import { deleteRacketAction } from "@/app/customers/racket-actions";
 
 /** Permanent delete — separate from ArchiveRacketButton, and deliberately
@@ -13,6 +14,7 @@ export function DeleteRacketButton({ customerId, racketId }: { customerId: strin
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   if (confirming) {
     return (
@@ -29,6 +31,7 @@ export function DeleteRacketButton({ customerId, racketId }: { customerId: strin
               startTransition(async () => {
                 const result = await deleteRacketAction(customerId, racketId);
                 if (result.status === "deleted") {
+                  toast("Racket deleted");
                   router.push(`/customers/${customerId}`);
                 } else {
                   setError(result.message ?? "Could not delete this racket.");

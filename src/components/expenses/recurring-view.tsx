@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Card } from "@/components/ds/card";
+import { EmptyState } from "@/components/ds/empty-state";
 import { Badge } from "@/components/ds/badge";
 import { Button } from "@/components/ds/button";
 import { formatCents, formatDate } from "@/lib/format";
@@ -68,7 +69,7 @@ export function RecurringView({ recurring: initial }: { recurring: RecurringExpe
 
       {visible.length === 0 ? (
         <Card>
-          <div className="rec-empty">No recurring expenses yet.</div>
+          <EmptyState icon="rotate-ccw">No recurring expenses yet.</EmptyState>
         </Card>
       ) : (
         <Card padding="0">

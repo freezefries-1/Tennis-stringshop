@@ -35,6 +35,8 @@ export function Card({
   ...rest
 }: CardProps) {
   const [hover, setHover] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  const releasePress = () => setPressed(false);
   // An interactive Card with no tabIndex/role/keyboard handling of its own
   // (the common case — every call site just passes onClick) was reachable by
   // mouse only. Supplying Enter/Space activation and a focus-visible outline
@@ -55,11 +57,22 @@ export function Card({
         onKeyDown?.(e);
       }}
       onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
+      onMouseLeave={() => {
+        setHover(false);
+        releasePress();
+      }}
+      onMouseDown={() => interactive && setPressed(true)}
+      onMouseUp={releasePress}
+      onTouchStart={() => interactive && setPressed(true)}
+      onTouchEnd={releasePress}
+      onTouchCancel={releasePress}
       style={{
         borderRadius: "var(--radius-md)",
         padding,
-        boxShadow: interactive && hover ? "var(--shadow-2)" : "var(--shadow-1)",
+        // Pressed flattens the shadow back down (as if the card sank under a
+        // tap) rather than tinting the background — tone-agnostic, so it
+        // reads correctly on every Card tone without special-casing each one.
+        boxShadow: interactive && pressed ? "var(--shadow-1)" : interactive && hover ? "var(--shadow-2)" : "var(--shadow-1)",
         borderColor: interactive && hover ? "var(--border-subtle)" : undefined,
         cursor: interactive ? "pointer" : undefined,
         transition:

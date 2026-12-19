@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ds/input";
 import { Card } from "@/components/ds/card";
+import { EmptyState } from "@/components/ds/empty-state";
 import { Badge } from "@/components/ds/badge";
 import { Button } from "@/components/ds/button";
 import type { JobListRow, JobStats } from "@/lib/jobs";
@@ -192,7 +193,9 @@ export function JobsView({ jobs, stats }: { jobs: JobListRow[]; stats: JobStats 
 
       {filtered.length === 0 ? (
         <Card>
-          <div className="rec-empty">{jobs.length === 0 ? "No string jobs yet. Create the first one to get started." : `No match for the current search/filters.`}</div>
+          <EmptyState icon={jobs.length === 0 ? "wrench" : "search"}>
+            {jobs.length === 0 ? "No string jobs yet. Create the first one to get started." : "No match for the current search/filters."}
+          </EmptyState>
         </Card>
       ) : (
         <>

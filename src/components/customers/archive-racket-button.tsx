@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ds/button";
 import { useConfirm } from "@/components/ds/use-confirm";
+import { useToast } from "@/components/ds/toast";
 import { archiveRacketAction } from "@/app/customers/racket-actions";
 
 export function ArchiveRacketButton({ customerId, racketId, archived }: { customerId: string; racketId: string; archived: boolean }) {
@@ -11,6 +12,7 @@ export function ArchiveRacketButton({ customerId, racketId, archived }: { custom
   const [pending, startTransition] = useTransition();
   const [done, setDone] = useState(archived);
   const { confirm, dialog } = useConfirm();
+  const toast = useToast();
 
   return (
     <>
@@ -24,6 +26,7 @@ export function ArchiveRacketButton({ customerId, racketId, archived }: { custom
           startTransition(async () => {
             await archiveRacketAction(customerId, racketId, !done);
             setDone((d) => !d);
+            toast(done ? "Racket unarchived" : "Racket archived");
             router.refresh();
           });
         }}

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ds/button";
 import { useConfirm } from "@/components/ds/use-confirm";
+import { useToast } from "@/components/ds/toast";
 import { archiveCustomerAction } from "@/app/customers/actions";
 
 export function ArchiveCustomerButton({ customerId, archived }: { customerId: string; archived: boolean }) {
@@ -11,6 +12,7 @@ export function ArchiveCustomerButton({ customerId, archived }: { customerId: st
   const [pending, startTransition] = useTransition();
   const [done, setDone] = useState(archived);
   const { confirm, dialog } = useConfirm();
+  const toast = useToast();
 
   return (
     <>
@@ -24,6 +26,7 @@ export function ArchiveCustomerButton({ customerId, archived }: { customerId: st
           startTransition(async () => {
             await archiveCustomerAction(customerId, !done);
             setDone((d) => !d);
+            toast(done ? "Customer unarchived" : "Customer archived");
             router.refresh();
           });
         }}

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ds/button";
 import { useConfirm } from "@/components/ds/use-confirm";
+import { useToast } from "@/components/ds/toast";
 import { changeJobStatusAction } from "@/app/jobs/actions";
 import type { JobStatus } from "@/lib/jobs";
 
@@ -19,6 +20,7 @@ export function CancelJobButton({ jobId, status }: { jobId: string; status: JobS
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const { confirm, dialog } = useConfirm();
+  const toast = useToast();
 
   if (status === "cancelled") return null;
 
@@ -43,6 +45,7 @@ export function CancelJobButton({ jobId, status }: { jobId: string; status: JobS
               return;
             }
             setError(null);
+            toast("Job cancelled");
             router.refresh();
           });
         }}

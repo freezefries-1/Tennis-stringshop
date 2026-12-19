@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Input } from "@/components/ds/input";
 import { Card } from "@/components/ds/card";
+import { EmptyState } from "@/components/ds/empty-state";
 import { Badge } from "@/components/ds/badge";
 import { Button } from "@/components/ds/button";
 import { StatBlock } from "@/components/ds/stat-block";
@@ -111,7 +112,9 @@ export function ProductsView({ products, categories }: { products: ProductRow[];
 
       {filtered.length === 0 ? (
         <Card>
-          <div className="rec-empty">{products.length === 0 ? "No products yet. Add one to get started." : "No match for the current search/filters."}</div>
+          <EmptyState icon={products.length === 0 ? "package" : "search"}>
+            {products.length === 0 ? "No products yet. Add one to get started." : "No match for the current search/filters."}
+          </EmptyState>
         </Card>
       ) : (
         <>

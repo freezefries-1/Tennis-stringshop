@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ds/button";
+import { useToast } from "@/components/ds/toast";
 import { deleteStringProductAction } from "@/app/inventory/actions";
 
 /** Permanent delete — reserved for a mistaken entry (brief §33), separate
@@ -14,6 +15,7 @@ export function DeleteProductButton({ productId }: { productId: string }) {
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   if (confirming) {
     return (
@@ -30,6 +32,7 @@ export function DeleteProductButton({ productId }: { productId: string }) {
               startTransition(async () => {
                 const result = await deleteStringProductAction(productId);
                 if (result.status === "deleted") {
+                  toast("String product deleted");
                   router.push("/inventory");
                 } else {
                   setError("Some of this product's stock has been sold, used, or adjusted, so it can't be deleted — archive it instead.");

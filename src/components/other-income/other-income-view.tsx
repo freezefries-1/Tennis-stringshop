@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Input } from "@/components/ds/input";
 import { Field } from "@/components/ds/field";
 import { Card } from "@/components/ds/card";
+import { EmptyState } from "@/components/ds/empty-state";
 import { Badge } from "@/components/ds/badge";
 import { Button } from "@/components/ds/button";
 import { StatBlock } from "@/components/ds/stat-block";
@@ -177,7 +178,7 @@ export function OtherIncomeView({
 
       {rows.length === 0 ? (
         <Card>
-          <div className="rec-empty">{totalCount === 0 ? "No other income recorded yet." : "No records on this page."}</div>
+          <EmptyState icon="wallet">{totalCount === 0 ? "No other income recorded yet." : "No records on this page."}</EmptyState>
         </Card>
       ) : (
         <>

@@ -3,16 +3,18 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ds/button";
+import { useToast } from "@/components/ds/toast";
 import { deleteCustomerAction } from "@/app/customers/actions";
 
 /** Permanent delete — separate from ArchiveCustomerButton, and deliberately
- * more friction: an inline warning panel plus a native confirm() before the
- * request even fires, since unlike archiving this can't be undone. */
+ * more friction: an inline two-step warning panel before the request even
+ * fires, since unlike archiving this can't be undone. */
 export function DeleteCustomerButton({ customerId }: { customerId: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   if (confirming) {
     return (
@@ -29,6 +31,7 @@ export function DeleteCustomerButton({ customerId }: { customerId: string }) {
               startTransition(async () => {
                 const result = await deleteCustomerAction(customerId);
                 if (result.status === "deleted") {
+                  toast("Customer deleted");
                   router.push("/customers");
                 } else {
                   setError(result.message ?? "Could not delete this customer.");

@@ -45,6 +45,7 @@ export function CustomerProfileTabs({ customerId, rackets: allRackets, jobs, sal
             ) : null}
             {rackets.length === 0 ? (
               <div className="rec-empty" style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "center" }}>
+                <Icon name="library" size={28} color="var(--ink-300)" />
                 <span>{allRackets.length === 0 ? "No rackets on file yet." : "No archived rackets."}</span>
                 {allRackets.length === 0 ? <AddRacketButton customerId={customerId} /> : null}
               </div>
@@ -79,6 +80,7 @@ export function CustomerProfileTabs({ customerId, rackets: allRackets, jobs, sal
         ) : tab === "stringing" ? (
           jobs.length === 0 ? (
             <div className="rec-empty" style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "center" }}>
+              <Icon name="wrench" size={28} color="var(--ink-300)" />
               <span>No string jobs on file yet.</span>
               <Link href={`/jobs/new?customerId=${customerId}`}>
                 <Button size="sm" variant="secondary" iconLeft="plus">
@@ -112,6 +114,7 @@ export function CustomerProfileTabs({ customerId, rackets: allRackets, jobs, sal
           )
         ) : sales.length === 0 ? (
           <div className="rec-empty" style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "center" }}>
+            <Icon name="banknote" size={28} color="var(--ink-300)" />
             <span>No purchases on file yet.</span>
             <Link href={`/pos?customerId=${customerId}`}>
               <Button size="sm" variant="secondary" iconLeft="plus">

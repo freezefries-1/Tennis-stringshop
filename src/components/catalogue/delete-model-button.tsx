@@ -3,17 +3,19 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ds/button";
+import { useToast } from "@/components/ds/toast";
 import { deleteModelAction } from "@/app/catalogue/actions";
 
 /** Permanent delete — separate from ArchiveModelButton, and deliberately
- * more friction: an inline warning panel plus a native confirm() before the
- * request even fires. Blocked server-side whenever any customer racket
- * (active or archived) still references the model. */
+ * more friction: an inline two-step warning panel before the request even
+ * fires. Blocked server-side whenever any customer racket (active or
+ * archived) still references the model. */
 export function DeleteModelButton({ modelId }: { modelId: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   if (confirming) {
     return (
@@ -30,6 +32,7 @@ export function DeleteModelButton({ modelId }: { modelId: string }) {
               startTransition(async () => {
                 const result = await deleteModelAction(modelId);
                 if (result.status === "deleted") {
+                  toast("Racket model deleted");
                   router.push("/catalogue");
                 } else {
                   setError(result.message ?? "Could not delete this model.");

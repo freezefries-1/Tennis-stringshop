@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ds/button";
 import { useConfirm } from "@/components/ds/use-confirm";
+import { useToast } from "@/components/ds/toast";
 import { setProductArchivedAction } from "@/app/products/actions";
 
 /** Archived products stay selectable on historical sales/movements —
@@ -14,6 +15,7 @@ export function ArchiveProductButton({ productId, archived }: { productId: strin
   const [pending, startTransition] = useTransition();
   const [done, setDone] = useState(archived);
   const { confirm, dialog } = useConfirm();
+  const toast = useToast();
 
   return (
     <>
@@ -27,6 +29,7 @@ export function ArchiveProductButton({ productId, archived }: { productId: strin
           startTransition(async () => {
             await setProductArchivedAction(productId, !done);
             setDone((d) => !d);
+            toast(done ? "Product unarchived" : "Product archived");
             router.refresh();
           });
         }}

@@ -6,6 +6,7 @@ import { Input } from "@/components/ds/input";
 import { Button } from "@/components/ds/button";
 import { Icon } from "@/components/ds/icon";
 import { useConfirm } from "@/components/ds/use-confirm";
+import { useToast } from "@/components/ds/toast";
 import { createProductCategoryAction, deleteProductCategoryAction, renameProductCategoryAction, setProductCategoryArchivedAction } from "@/app/products/actions";
 import type { ProductCategory } from "@/lib/products";
 
@@ -22,6 +23,7 @@ export function CategoryManager({ initialCategories }: { initialCategories: Prod
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { confirm, dialog } = useConfirm();
+  const toast = useToast();
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -76,6 +78,7 @@ export function CategoryManager({ initialCategories }: { initialCategories: Prod
                 onClick={async () => {
                   await setProductCategoryArchivedAction(c.id, !c.archivedAt);
                   setCategories((prev) => prev.map((x) => (x.id === c.id ? { ...x, archivedAt: x.archivedAt ? null : new Date() } : x)));
+                  toast(c.archivedAt ? "Category unarchived" : "Category archived");
                 }}
                 aria-label={c.archivedAt ? `Unarchive ${c.name}` : `Archive ${c.name}`}
                 style={{ border: "none", background: "none", color: "var(--ink-400)", cursor: "pointer", padding: 6 }}
@@ -93,6 +96,7 @@ export function CategoryManager({ initialCategories }: { initialCategories: Prod
                   }
                   setError(null);
                   setCategories((prev) => prev.filter((x) => x.id !== c.id));
+                  toast("Category deleted");
                 }}
                 aria-label={`Delete ${c.name}`}
                 style={{ border: "none", background: "none", color: "var(--ink-400)", cursor: "pointer", padding: 6 }}
