@@ -23,7 +23,6 @@ import type { TopCustomerRow, CustomerAnalyticsSummary } from "@/lib/reports-cus
 import type { InventoryValueOverview } from "@/lib/reports-inventory";
 import type { PopularStringRow } from "@/lib/reports-stringing";
 import { JOB_STATUS_LABEL, JOB_STATUS_TONE } from "@/components/jobs/job-status";
-import { QuickJobWidget } from "@/components/dashboard/quick-job-widget";
 
 function PanelHead({ label, title, action }: { label: string; title?: string; action?: ReactNode }) {
   return (
@@ -629,14 +628,6 @@ export function Dashboard({
         <Card>
           <StatBlock label="Active jobs" value={<AnimatedNumber value={activeJobCount} format={(n) => String(Math.round(n))} />} icon="wrench" />
         </Card>
-      </div>
-
-      <div className="sec-head">
-        <div className="lab">Quick actions</div>
-        <div className="hair" />
-      </div>
-      <div className="g1">
-        <QuickJobWidget />
       </div>
 
       <div className="sec-head">
