@@ -336,6 +336,10 @@ export type ChangeJobStatusResult = { ok: true; job: StringJob } | { ok: false; 
  * status — never overwritten by a later edit or a second status change, so
  * "when was this actually finished" stays a true historical fact.
  *
+ * Going straight to "collected" counts as completing too: a job can't be
+ * collected without having been finished, so it gets the same completedAt,
+ * stock deduction and linked Sale instead of silently skipping all three.
+ *
  * Phase 5: the first time a job reaches "completed", each SportCraft-stock
  * string line is FIFO-allocated and deducted (brief §13/§14) —
  * inventoryProcessedAt guards this to exactly once, ever, no matter how
@@ -348,7 +352,9 @@ export async function changeJobStatus(id: string, status: JobStatus, opts?: { al
   const [existing] = await db.select().from(stringJobs).where(eq(stringJobs.id, id)).limit(1);
   if (!existing) return { ok: false, reason: "not_found" };
 
-  if (status === "completed" && existing.inventoryProcessedAt == null && !opts?.allowStockOverride) {
+  const stockConsumingStatus = status === "completed" || status === "collected";
+
+  if (stockConsumingStatus && existing.inventoryProcessedAt == null && !opts?.allowStockOverride) {
     const lines = await db.select().from(stringJobStrings).where(eq(stringJobStrings.stringJobId, id));
     const shortages: StockShortage[] = [];
     for (const line of lines) {
@@ -365,12 +371,10 @@ export async function changeJobStatus(id: string, status: JobStatus, opts?: { al
       if (!locked) return null;
 
       const patch: { status: JobStatus; updatedAt: Date; completedAt?: Date; collectedAt?: Date; inventoryProcessedAt?: Date | null; saleId?: string } = { status, updatedAt: new Date() };
-      if (status === "completed" && !locked.completedAt) patch.completedAt = new Date();
+      if (stockConsumingStatus && !locked.completedAt) patch.completedAt = new Date();
       if (status === "collected" && !locked.collectedAt) patch.collectedAt = new Date();
 
-      const stockConsumingStatus = status === "completed" || status === "collected";
-
-      if (status === "completed" && locked.inventoryProcessedAt == null) {
+      if (stockConsumingStatus && locked.inventoryProcessedAt == null) {
         const lines = await tx.select().from(stringJobStrings).where(eq(stringJobStrings.stringJobId, id));
         let stringCogsCents = 0;
         for (const line of lines) {

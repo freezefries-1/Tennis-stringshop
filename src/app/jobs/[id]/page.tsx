@@ -182,7 +182,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
           {/* Keyed on status so a refresh from CancelJobButton (or any other
               external status change) remounts this with the fresh value —
               its own dropdown otherwise only tracks state it changes itself. */}
-          <ChangeStatusControl key={job.status} jobId={job.id} status={job.status} />
+          <ChangeStatusControl key={job.status} jobId={job.id} status={job.status} neverCompleted={!job.completedAt} />
         </div>
         <div>
           <div className="lab" style={{ marginBottom: 6 }}>

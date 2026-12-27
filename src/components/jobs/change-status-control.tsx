@@ -8,17 +8,25 @@ import { JOB_STATUSES, JOB_STATUS_LABEL } from "./job-status";
 import type { JobStatus } from "@/lib/jobs";
 import type { StockShortageView } from "@/lib/job-form-types";
 
-export function ChangeStatusControl({ jobId, status }: { jobId: string; status: JobStatus }) {
+/** `neverCompleted` marks a job that was moved straight to "collected" before
+ * changeJobStatus treated that as completing — it has no completed date,
+ * stock deduction or Sale, so it still needs the Mark completed button. */
+export function ChangeStatusControl({ jobId, status, neverCompleted = false }: { jobId: string; status: JobStatus; neverCompleted?: boolean }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [current, setCurrent] = useState(status);
   const [shortages, setShortages] = useState<StockShortageView[] | null>(null);
+  // Which status the shortage warning interrupted, so "anyway" resumes it.
+  const [blockedStatus, setBlockedStatus] = useState<JobStatus>("completed");
 
   const setStatus = (s: JobStatus, allowStockOverride = false) => {
     startTransition(async () => {
       const result = await changeJobStatusAction(jobId, s, allowStockOverride);
       if (!result.ok) {
-        if (result.reason === "insufficient_stock") setShortages(result.shortages);
+        if (result.reason === "insufficient_stock") {
+          setShortages(result.shortages);
+          setBlockedStatus(s);
+        }
         return;
       }
       setShortages(null);
@@ -42,7 +50,7 @@ export function ChangeStatusControl({ jobId, status }: { jobId: string; status: 
             </option>
           ))}
         </select>
-        {current !== "completed" && current !== "collected" && current !== "cancelled" ? (
+        {current !== "completed" && current !== "cancelled" && (current !== "collected" || neverCompleted) ? (
           <Button type="button" size="sm" variant="secondary" disabled={pending} onClick={() => setStatus("completed")}>
             Mark completed
           </Button>
@@ -65,7 +73,7 @@ export function ChangeStatusControl({ jobId, status }: { jobId: string; status: 
               </li>
             ))}
           </ul>
-          <Button type="button" size="sm" variant="secondary" disabled={pending} onClick={() => setStatus("completed", true)}>
+          <Button type="button" size="sm" variant="secondary" disabled={pending} onClick={() => setStatus(blockedStatus, true)}>
             Complete anyway (uses more stock than recorded)
           </Button>
         </div>

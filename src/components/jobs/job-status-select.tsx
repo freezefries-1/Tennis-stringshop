@@ -24,12 +24,17 @@ export function JobStatusSelect({ jobId, status }: { jobId: string; status: JobS
   const [pending, startTransition] = useTransition();
   const [current, setCurrent] = useState(status);
   const [shortages, setShortages] = useState<StockShortageView[] | null>(null);
+  // Which status the shortage warning interrupted, so "anyway" resumes it.
+  const [blockedStatus, setBlockedStatus] = useState<JobStatus>("completed");
 
   const setStatus = (s: JobStatus, allowStockOverride = false) => {
     startTransition(async () => {
       const result = await changeJobStatusAction(jobId, s, allowStockOverride);
       if (!result.ok) {
-        if (result.reason === "insufficient_stock") setShortages(result.shortages);
+        if (result.reason === "insufficient_stock") {
+          setShortages(result.shortages);
+          setBlockedStatus(s);
+        }
         return;
       }
       setShortages(null);
@@ -50,7 +55,7 @@ export function JobStatusSelect({ jobId, status }: { jobId: string; status: JobS
       {shortages ? (
         <div className="form-warning" style={{ maxWidth: 240 }}>
           <p style={{ fontSize: 12.5 }}>Not enough stock to complete this job.</p>
-          <Button type="button" size="sm" variant="secondary" disabled={pending} onClick={() => setStatus("completed", true)}>
+          <Button type="button" size="sm" variant="secondary" disabled={pending} onClick={() => setStatus(blockedStatus, true)}>
             Complete anyway
           </Button>
         </div>
