@@ -113,15 +113,28 @@ function serviceValues(jobId: string, services: ServiceInput[]) {
 
 // -- create / update / status / delete --------------------------------------
 
-export async function createJob(input: JobInput): Promise<StringJob> {
-  const [customer] = await db.select().from(customers).where(eq(customers.id, input.customerId)).limit(1);
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** One independent job per racket, all sharing the same setup. All or
+ * nothing: a job must never be left behind without its strings/services,
+ * nor the first racket saved when the second one fails. */
+export async function createJobs(input: JobInput, racketIds: string[]): Promise<StringJob[]> {
+  return db.transaction(async (tx) => {
+    const jobs: StringJob[] = [];
+    for (const customerRacketId of racketIds) jobs.push(await createJob(tx, { ...input, customerRacketId }));
+    return jobs;
+  });
+}
+
+async function createJob(tx: Tx, input: JobInput): Promise<StringJob> {
+  const [customer] = await tx.select().from(customers).where(eq(customers.id, input.customerId)).limit(1);
   const racketResult = await getRacket(input.customerRacketId);
   if (!customer || !racketResult) throw new Error("Customer or racket not found");
 
   const finalPriceCents = computeFinalPriceCents(input.services, input.discountCents);
   const r = racketResult.racket;
 
-  const [job] = await db
+  const [job] = await tx
     .insert(stringJobs)
     .values({
       customerId: input.customerId,
@@ -150,9 +163,9 @@ export async function createJob(input: JobInput): Promise<StringJob> {
     })
     .returning();
 
-  await db.insert(stringJobStrings).values(stringValues(job.id, input.strings));
+  await tx.insert(stringJobStrings).values(stringValues(job.id, input.strings));
   if (input.services.length) {
-    await db.insert(stringJobServices).values(serviceValues(job.id, input.services));
+    await tx.insert(stringJobServices).values(serviceValues(job.id, input.services));
   }
 
   return job;

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import {
   changeJobStatus,
   changePaymentStatus,
-  createJob,
+  createJobs,
   deleteJob,
   getJobSetupForRepeat,
   getPreviousJobForRacket,
@@ -22,6 +22,7 @@ import {
 import { createRacket, getRacket, listRacketsForCustomer, type RacketInput } from "@/lib/rackets";
 import { findCustomerByPhone, createCustomer } from "@/lib/customers";
 import { createStringProduct, searchStringProductsForPicker, type StringProductInput } from "@/lib/string-inventory";
+import { isValidGauge, normaliseGauge } from "@/lib/gauge";
 import { getSuggestedStringUsage } from "@/lib/string-usage";
 import { addItemToSale, recordSalePayment, type PaymentMethod } from "@/lib/sales";
 import { searchProductsForPicker } from "@/lib/products";
@@ -35,7 +36,7 @@ function readStringLine(formData: FormData, prefix: "main" | "cross") {
     stringProductId: get("stringProductId") || null,
     brand: get("brand"),
     stringName: get("stringName"),
-    gauge: get("gauge"),
+    gauge: normaliseGauge(get("gauge")),
     colour: get("colour"),
     tension: get("tension"),
     tensionUnit: (get("tensionUnit") || "lb") as "kg" | "lb",
@@ -149,8 +150,11 @@ function toInput(values: JobFormValues): JobInput {
   };
 }
 
+const GAUGE_ERROR = "Enter the gauge in mm as a single number, like 1.25, or leave it blank.";
+
 function validateStringLine(line: JobFormValues["main"], label: string): string | null {
   if (!line.brand.trim() || !line.stringName.trim()) return `Enter the ${label} string's brand and name.`;
+  if (!isValidGauge(line.gauge)) return GAUGE_ERROR;
   if (!line.tension.trim()) return `Enter the ${label} tension.`;
   if (!line.customerSupplied) {
     if (!line.stringProductId) return `Select a string from inventory for the ${label}, or mark it customer supplied.`;
@@ -167,6 +171,7 @@ function validate(values: JobFormValues): string | null {
     return validateStringLine(values.main, "main") ?? validateStringLine(values.cross, "cross");
   }
   if (!values.main.brand.trim() || !values.main.stringName.trim()) return "Enter the string's brand and name.";
+  if (!isValidGauge(values.main.gauge)) return GAUGE_ERROR;
   if (!values.main.tension.trim()) return "Enter the main tension.";
   if (!values.cross.tension.trim()) return "Enter the cross tension.";
   if (!values.main.customerSupplied) {
@@ -197,10 +202,7 @@ export async function createJobAction(prevState: JobFormState, formData: FormDat
     : [];
 
   const input = toInput(values);
-  const job = await createJob(input);
-  for (const racketId of validAdditionalIds) {
-    await createJob({ ...input, customerRacketId: racketId });
-  }
+  const [job] = await createJobs(input, [values.customerRacketId, ...validAdditionalIds]);
 
   revalidatePath("/jobs");
   revalidatePath(`/customers/${values.customerId}`);

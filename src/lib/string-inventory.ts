@@ -1,3 +1,4 @@
+import { normaliseGauge } from "./gauge";
 import { and, asc, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
@@ -52,7 +53,7 @@ function cleanProductInput(input: StringProductInput) {
   return {
     brand: input.brand.trim(),
     name: input.name.trim(),
-    gauge: input.gauge?.trim() || null,
+    gauge: normaliseGauge(input.gauge) || null,
     colour: input.colour?.trim() || null,
     material: input.material?.trim() || null,
     sku: input.sku?.trim() || null,
@@ -104,7 +105,7 @@ export async function findDuplicateStringProduct(
         isNull(stringProducts.archivedAt),
         sql`lower(${stringProducts.brand}) = lower(${brand})`,
         sql`lower(${stringProducts.name}) = lower(${name})`,
-        gauge ? eq(stringProducts.gauge, gauge) : sql`${stringProducts.gauge} is null`,
+        gauge ? eq(stringProducts.gauge, normaliseGauge(gauge)) : sql`${stringProducts.gauge} is null`,
         colour ? sql`lower(${stringProducts.colour}) = lower(${colour})` : sql`${stringProducts.colour} is null`,
         excludeId ? sql`${stringProducts.id} != ${excludeId}` : sql`true`,
       ),
