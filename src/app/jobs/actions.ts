@@ -26,7 +26,7 @@ import { isValidGauge, normaliseGauge } from "@/lib/gauge";
 import { getSuggestedStringUsage } from "@/lib/string-usage";
 import { addItemToSale, recordSalePayment, type PaymentMethod } from "@/lib/sales";
 import { searchProductsForPicker } from "@/lib/products";
-import type { JobFormState, JobFormValues } from "@/lib/job-form-types";
+import type { JobFormState, JobFormValues, ProductLineValues } from "@/lib/job-form-types";
 
 function readStringLine(formData: FormData, prefix: "main" | "cross") {
   const get = (k: string) => String(formData.get(`${prefix}.${k}`) ?? "").trim();
@@ -60,6 +60,20 @@ function readServices(formData: FormData): ServiceInput[] {
     });
   }
   return services;
+}
+
+/** Sent as one JSON field — the rows only exist as client state. */
+function readProducts(formData: FormData): ProductLineValues[] {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(String(formData.get("products") ?? "[]"));
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((p) => ({ productId: String(p?.productId ?? ""), label: String(p?.label ?? ""), quantity: String(p?.quantity ?? "").trim(), unitPrice: String(p?.unitPrice ?? "").trim() }))
+    .filter((p) => p.productId);
 }
 
 function readValues(formData: FormData): JobFormValues {
@@ -107,6 +121,7 @@ function readValues(formData: FormData): JobFormValues {
       usageUnit: cross.usageUnit,
     },
     services: services.map((s) => ({ serviceName: s.serviceName, quantity: s.quantity, unitPrice: (s.unitPriceCents / 100).toFixed(2), notes: s.notes ?? "" })),
+    products: readProducts(formData),
   };
 }
 
@@ -147,6 +162,7 @@ function toInput(values: JobFormValues): JobInput {
     machineId: values.machineId || null,
     strings: [mains, crosses],
     services,
+    products: values.products.map((p) => ({ productId: p.productId, quantity: Number(p.quantity), unitPriceCents: Math.round((Number.parseFloat(p.unitPrice) || 0) * 100) })),
   };
 }
 
@@ -167,6 +183,10 @@ function validate(values: JobFormValues): string | null {
   if (!values.customerId) return "Select a customer.";
   if (!values.customerRacketId) return "Select a racket.";
   if (!values.receivedOn) return "Date received is required.";
+  for (const p of values.products) {
+    if (!Number.isInteger(Number(p.quantity)) || Number(p.quantity) <= 0) return `Enter a whole number for how many of ${p.label} to add.`;
+    if (Number(p.unitPrice) < 0) return `The price of ${p.label} can't be negative.`;
+  }
   if (values.setupType === "hybrid") {
     return validateStringLine(values.main, "main") ?? validateStringLine(values.cross, "cross");
   }
@@ -254,6 +274,8 @@ export async function changeJobStatusAction(jobId: string, status: JobStatus, al
     if (result.job.saleId) {
       revalidatePath("/sales");
       revalidatePath(`/sales/${result.job.saleId}`);
+      revalidatePath("/products");
+      revalidatePath("/inventory");
     }
     revalidatePath("/dashboard");
   }

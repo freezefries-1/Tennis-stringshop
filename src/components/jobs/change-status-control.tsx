@@ -6,7 +6,7 @@ import { Button } from "@/components/ds/button";
 import { changeJobStatusAction } from "@/app/jobs/actions";
 import { JOB_STATUSES, JOB_STATUS_LABEL } from "./job-status";
 import type { JobStatus } from "@/lib/jobs";
-import type { StockShortageView } from "@/lib/job-form-types";
+import { shortageText, type StockShortageView } from "@/lib/job-form-types";
 
 /** `neverCompleted` marks a job that was moved straight to "collected" before
  * changeJobStatus treated that as completing — it has no completed date,
@@ -67,15 +67,15 @@ export function ChangeStatusControl({ jobId, status, neverCompleted = false }: {
           <ul style={{ margin: "8px 0", paddingLeft: 18 }}>
             {shortages.map((s, i) => (
               <li key={i} style={{ fontSize: 13.5 }}>
-                {s.productLabel} ({s.role}): needed {s.neededM}
-                {s.unit === "set" ? " sets" : "m"}, only {s.availableM}
-                {s.unit === "set" ? " sets" : "m"} available
+                {shortageText(s)}
               </li>
             ))}
           </ul>
-          <Button type="button" size="sm" variant="secondary" disabled={pending} onClick={() => setStatus(blockedStatus, true)}>
-            Complete anyway (uses more stock than recorded)
-          </Button>
+          {shortages.some((s) => s.neverReceived) ? null : (
+            <Button type="button" size="sm" variant="secondary" disabled={pending} onClick={() => setStatus(blockedStatus, true)}>
+              Complete anyway (uses more stock than recorded)
+            </Button>
+          )}
         </div>
       ) : null}
     </div>

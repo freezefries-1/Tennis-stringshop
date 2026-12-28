@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { productCategories, productInventoryBatches, productInventoryMovements, products, saleItemInventoryAllocations, saleItems, suppliers } from "@/db/schema";
+import { productCategories, productInventoryBatches, productInventoryMovements, products, saleItemInventoryAllocations, saleItems, suppliers, stringJobProducts } from "@/db/schema";
 import { getInventoryDefaults, type InventoryDefaults } from "./settings";
 import { isForeignKeyViolation } from "./db-errors";
 
@@ -189,6 +189,8 @@ export async function deleteProduct(id: string): Promise<"deleted" | "in_use"> {
 
     const [saleItemRef] = await tx.select({ id: saleItems.id }).from(saleItems).where(eq(saleItems.productId, id)).limit(1);
     if (saleItemRef) return "in_use";
+    const [jobProductRef] = await tx.select({ id: stringJobProducts.id }).from(stringJobProducts).where(eq(stringJobProducts.productId, id)).limit(1);
+    if (jobProductRef) return "in_use";
 
     try {
       const batchIds = batches.map((b) => b.id);
@@ -706,6 +708,13 @@ async function planFifo(tx: DbOrTx, productId: string, quantityNeeded: number): 
 export async function previewProductStock(productId: string, quantityNeeded: number): Promise<{ sufficient: boolean; available: number }> {
   const { sufficient, available } = await planFifo(db, productId, quantityNeeded);
   return { sufficient, available };
+}
+
+/** False for a tracked product that has never been received — an override has
+ * no batch to push negative, so allocateProductForSaleItem can't honour it. */
+export async function hasProductBatches(productId: string): Promise<boolean> {
+  const [row] = await db.select({ id: productInventoryBatches.id }).from(productInventoryBatches).where(eq(productInventoryBatches.productId, productId)).limit(1);
+  return !!row;
 }
 
 export interface AllocateForSaleItemParams {

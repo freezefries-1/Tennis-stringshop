@@ -13,6 +13,7 @@ import { RacketPicker } from "./racket-picker";
 import { AdditionalRacketsField } from "./additional-rackets-field";
 import { StringSetupSection } from "./string-setup-fields";
 import { ServicesEditor, lineTotalCents } from "./services-editor";
+import { ProductsEditor, productLineTotalCents } from "./products-editor";
 import { KnotsSelector } from "./knots-selector";
 import { racketLabel } from "@/lib/racket-label";
 import { formatCents, formatDate } from "@/lib/format";
@@ -23,7 +24,7 @@ import type { MachineOption } from "@/lib/machines";
 import type { SuggestedStringUsage } from "@/lib/string-usage";
 import type { SalePaymentStatus } from "@/lib/sales";
 import { SALE_PAYMENT_STATUS_LABEL, SALE_PAYMENT_STATUS_TONE } from "@/components/sales/sale-status";
-import { applyRepeatToValues, type JobFormState, type JobFormValues, type StringLineValues, type StringUsageDefaultsView } from "@/lib/job-form-types";
+import { applyRepeatToValues, shortageText, type JobFormState, type JobFormValues, type StringLineValues, type StringUsageDefaultsView } from "@/lib/job-form-types";
 
 /** Fills in a still-blank usage field with the suggested length (brief:
  * racket model → string pattern → global default priority, resolved by
@@ -215,7 +216,10 @@ export function JobForm({
     }
   }, [stockOverride, paidSaleOverride]);
 
-  const subtotalCents = useMemo(() => values.services.reduce((sum, s) => sum + lineTotalCents(s), 0), [values.services]);
+  const subtotalCents = useMemo(
+    () => values.services.reduce((sum, s) => sum + lineTotalCents(s), 0) + values.products.reduce((sum, p) => sum + productLineTotalCents(p), 0),
+    [values.services, values.products],
+  );
   const discountCents = Math.round((Number.parseFloat(values.discount) || 0) * 100);
   const totalCents = Math.max(0, subtotalCents - discountCents);
 
@@ -273,6 +277,7 @@ export function JobForm({
       <input type="hidden" name="cross.tensionUnit" value={values.cross.tensionUnit} />
       <input type="hidden" name="cross.quantityUsed" value={values.cross.quantityUsed} />
       <input type="hidden" name="cross.usageUnit" value={values.cross.usageUnit} />
+      <input type="hidden" name="products" value={JSON.stringify(values.products)} />
       <input type="hidden" name="servicesCount" value={values.services.length} />
       {values.services.map((s, i) => (
         // Fragment, not a <span> — the form itself is a CSS grid
@@ -302,9 +307,7 @@ export function JobForm({
             <ul style={{ margin: "8px 0", paddingLeft: 18 }}>
               {(state.shortages ?? []).map((s, i) => (
                 <li key={i} style={{ fontSize: 13.5 }}>
-                  {s.productLabel} ({s.role}): needed {s.neededM}
-                  {s.unit === "set" ? " sets" : "m"}, only {s.availableM}
-                  {s.unit === "set" ? " sets" : "m"} available
+                  {shortageText(s)}
                 </li>
               ))}
             </ul>
@@ -454,6 +457,25 @@ export function JobForm({
             <Card padding="20px" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               <div className="lab">Services</div>
               <ServicesEditor services={values.services} onChange={(services) => patch({ services })} />
+            </Card>
+
+            <Card padding="20px" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <div className="lab">Products</div>
+              {linkedSale ? (
+                <span className="row-s">
+                  {values.products.length ? `${values.products.map((p) => `${p.quantity}× ${p.label}`).join(", ")}. ` : ""}
+                  This job is completed, so its products are managed on{" "}
+                  <Link href={`/sales/${linkedSale.id}`} style={{ color: "var(--court-600)", fontWeight: 500 }}>
+                    {linkedSale.code}
+                  </Link>
+                  .
+                </span>
+              ) : (
+                <>
+                  <ProductsEditor products={values.products} onChange={(products) => patch({ products })} />
+                  {additionalRackets.length && values.products.length ? <div className="row-s">Charged once, on the first racket&rsquo;s job — not repeated for the other rackets.</div> : null}
+                </>
+              )}
             </Card>
 
             <Card padding="20px" style={{ display: "flex", flexDirection: "column", gap: 12 }}>

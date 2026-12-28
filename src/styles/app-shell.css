@@ -243,7 +243,9 @@ a.nav-i:hover,a.mnav-i:hover,a.sheet-i:hover,a.row:hover{color:var(--ink-700);bo
 /* New/edit String Job layout — main setup on the left, previous setup /
    services / pricing / job details on the right (Phase 4 brief §31), one
    column on mobile with the Save button pinned to the bottom for thumb reach. */
-.job-layout{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:start;max-width:1100px}
+/* hints on the job form are sentences, not list-row captions — nowrap would stretch the page */
+.job-layout .row-s{white-space:normal}
+.job-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start;max-width:1100px}
 .job-layout-main,.job-layout-side{display:flex;flex-direction:column;gap:16px}
 @media(max-width:860px){
   .job-layout{grid-template-columns:1fr;gap:16px}

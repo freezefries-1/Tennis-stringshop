@@ -1,17 +1,20 @@
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { customerRackets, customers, sales, stringJobInventoryAllocations, stringJobs, stringJobServices, stringJobStrings } from "@/db/schema";
+import { customerRackets, customers, sales, products, stringJobInventoryAllocations, stringJobProducts, stringJobs, stringJobServices, stringJobStrings } from "@/db/schema";
 import { getRacket, type RacketWithSpecs } from "./rackets";
 import { racketLabel } from "./racket-label";
 import { allocateForRole, InsufficientStockError, previewStock, reverseAllocationsForRole, type StockUnit } from "./string-inventory";
+import { hasProductBatches, InsufficientStockError as ProductInsufficientStockError, previewProductStock } from "./products";
 import { isForeignKeyViolation } from "./db-errors";
 import { createJobSale, getSale, resyncJobSale, updateSaleDate, SaleLockedError, type SaleDetail, type SalePaymentStatus } from "./sales";
 import { getSalesSplit } from "./financials";
 import { withSGDate } from "./format";
+import type { StockShortageView } from "./job-form-types";
 
 export type StringJob = typeof stringJobs.$inferSelect;
 export type StringJobString = typeof stringJobStrings.$inferSelect;
 export type StringJobService = typeof stringJobServices.$inferSelect;
+export type StringJobProduct = typeof stringJobProducts.$inferSelect;
 export type StringJobAllocation = typeof stringJobInventoryAllocations.$inferSelect;
 export type JobStatus = StringJob["status"];
 export type JobPaymentStatus = StringJob["paymentStatus"];
@@ -36,12 +39,12 @@ export interface StringSetupInput {
   usageUnit?: StockUnit | null;
 }
 
-export interface StockShortage {
-  role: "main" | "cross";
-  productLabel: string;
-  neededM: string;
-  availableM: string;
-  unit: StockUnit;
+export type StockShortage = StockShortageView;
+
+export interface JobProductInput {
+  productId: string;
+  quantity: number;
+  unitPriceCents: number;
 }
 
 export interface ServiceInput {
@@ -68,6 +71,7 @@ export interface JobInput {
   machineId?: string | null;
   strings: StringSetupInput[];
   services: ServiceInput[];
+  products: JobProductInput[];
 }
 
 function serviceTotal(s: ServiceInput): number {
@@ -75,8 +79,8 @@ function serviceTotal(s: ServiceInput): number {
   return Math.round(s.unitPriceCents * qty);
 }
 
-function computeFinalPriceCents(services: ServiceInput[], discountCents: number): number {
-  const subtotal = services.reduce((sum, s) => sum + serviceTotal(s), 0);
+function computeFinalPriceCents(services: ServiceInput[], productLines: { quantity: number; unitPriceCents: number }[], discountCents: number): number {
+  const subtotal = services.reduce((sum, s) => sum + serviceTotal(s), 0) + productLines.reduce((sum, p) => sum + p.unitPriceCents * p.quantity, 0);
   return Math.max(0, subtotal - discountCents);
 }
 
@@ -111,6 +115,45 @@ function serviceValues(jobId: string, services: ServiceInput[]) {
   }));
 }
 
+async function insertJobProducts(tx: Tx, jobId: string, lines: JobProductInput[]): Promise<void> {
+  if (!lines.length) return;
+  const rows = await tx.select().from(products).where(inArray(products.id, lines.map((l) => l.productId)));
+  await tx.insert(stringJobProducts).values(
+    lines.map((l) => {
+      const product = rows.find((r) => r.id === l.productId);
+      if (!product) throw new Error("Product not found");
+      return {
+        stringJobId: jobId,
+        productId: l.productId,
+        descriptionSnapshot: [product.brand, product.name, product.variant].filter(Boolean).join(" "),
+        quantity: l.quantity,
+        unitPriceCents: l.unitPriceCents,
+        totalCents: l.unitPriceCents * l.quantity,
+      };
+    }),
+  );
+}
+
+/** Tracked products on this job there isn't enough of. The same product can
+ * sit on two lines, so quantities are added up before checking. */
+async function productShortages(jobId: string): Promise<StockShortage[]> {
+  const lines = await db
+    .select({ productId: stringJobProducts.productId, label: stringJobProducts.descriptionSnapshot, quantity: stringJobProducts.quantity })
+    .from(stringJobProducts)
+    .innerJoin(products, eq(products.id, stringJobProducts.productId))
+    .where(and(eq(stringJobProducts.stringJobId, jobId), eq(products.trackInventory, true)));
+  const needed = new Map<string, { label: string; quantity: number }>();
+  for (const l of lines) needed.set(l.productId, { label: l.label, quantity: (needed.get(l.productId)?.quantity ?? 0) + l.quantity });
+
+  const shortages: StockShortage[] = [];
+  for (const [productId, { label, quantity }] of needed) {
+    const { sufficient, available } = await previewProductStock(productId, quantity);
+    if (sufficient) continue;
+    shortages.push({ productLabel: label, neededM: String(quantity), availableM: String(available), unit: "unit", neverReceived: !(await hasProductBatches(productId)) });
+  }
+  return shortages;
+}
+
 // -- create / update / status / delete --------------------------------------
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -121,7 +164,11 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export async function createJobs(input: JobInput, racketIds: string[]): Promise<StringJob[]> {
   return db.transaction(async (tx) => {
     const jobs: StringJob[] = [];
-    for (const customerRacketId of racketIds) jobs.push(await createJob(tx, { ...input, customerRacketId }));
+    for (const [i, customerRacketId] of racketIds.entries()) {
+      // Products are one purchase, not part of the string setup — only the
+      // first racket's job carries them, or the customer is charged twice.
+      jobs.push(await createJob(tx, { ...input, customerRacketId, products: i === 0 ? input.products : [] }));
+    }
     return jobs;
   });
 }
@@ -131,7 +178,7 @@ async function createJob(tx: Tx, input: JobInput): Promise<StringJob> {
   const racketResult = await getRacket(input.customerRacketId);
   if (!customer || !racketResult) throw new Error("Customer or racket not found");
 
-  const finalPriceCents = computeFinalPriceCents(input.services, input.discountCents);
+  const finalPriceCents = computeFinalPriceCents(input.services, input.products, input.discountCents);
   const r = racketResult.racket;
 
   const [job] = await tx
@@ -167,6 +214,7 @@ async function createJob(tx: Tx, input: JobInput): Promise<StringJob> {
   if (input.services.length) {
     await tx.insert(stringJobServices).values(serviceValues(job.id, input.services));
   }
+  await insertJobProducts(tx, job.id, input.products);
 
   return job;
 }
@@ -243,7 +291,11 @@ export async function updateJob(id: string, input: JobInput, opts?: { allowStock
     if (shortages.length) return { ok: false, reason: "insufficient_stock", shortages };
   }
 
-  const finalPriceCents = computeFinalPriceCents(input.services, input.discountCents);
+  // Once a Sale exists its own product lines are the truth (stock is already
+  // deducted against them), so this job's product rows are frozen and
+  // whatever the form sent is ignored.
+  const productLines = existingJob.saleId ? await db.select().from(stringJobProducts).where(eq(stringJobProducts.stringJobId, id)) : input.products;
+  const finalPriceCents = computeFinalPriceCents(input.services, productLines, input.discountCents);
 
   // A linked Sale only needs (and — once it has a payment — only ALLOWS)
   // resyncing when the pricing actually changed. Without this check, every
@@ -302,6 +354,10 @@ export async function updateJob(id: string, input: JobInput, opts?: { allowStock
       await tx.delete(stringJobServices).where(eq(stringJobServices.stringJobId, id));
       if (input.services.length) {
         await tx.insert(stringJobServices).values(serviceValues(id, input.services));
+      }
+      if (!existingJob.saleId) {
+        await tx.delete(stringJobProducts).where(eq(stringJobProducts.stringJobId, id));
+        await insertJobProducts(tx, id, input.products);
       }
 
       for (const line of changedRoles) {
@@ -367,9 +423,11 @@ export async function changeJobStatus(id: string, status: JobStatus, opts?: { al
 
   const stockConsumingStatus = status === "completed" || status === "collected";
 
-  if (stockConsumingStatus && existing.inventoryProcessedAt == null && !opts?.allowStockOverride) {
-    const lines = await db.select().from(stringJobStrings).where(eq(stringJobStrings.stringJobId, id));
+  if (stockConsumingStatus && existing.inventoryProcessedAt == null) {
+    const lines = opts?.allowStockOverride ? [] : await db.select().from(stringJobStrings).where(eq(stringJobStrings.stringJobId, id));
     const shortages: StockShortage[] = [];
+    // Products only go out with the Sale, which is created once, ever.
+    if (existing.saleId == null) shortages.push(...(await productShortages(id)).filter((s) => !opts?.allowStockOverride || s.neverReceived));
     for (const line of lines) {
       if (line.customerSupplied || !line.stringProductId || !line.quantityUsed || Number(line.quantityUsed) <= 0) continue;
       const { sufficient, available } = await previewStock(line.stringProductId, Number(line.quantityUsed));
@@ -416,10 +474,13 @@ export async function changeJobStatus(id: string, status: JobStatus, opts?: { al
         // UNIQUE constraint.
         if (locked.saleId == null) {
           const services = await tx.select().from(stringJobServices).where(eq(stringJobServices.stringJobId, id));
+          const productLines = await tx.select().from(stringJobProducts).where(eq(stringJobProducts.stringJobId, id));
           const sale = await createJobSale(tx, {
             stringJobId: id,
             customerId: locked.customerId,
             services: services.map((s) => ({ serviceName: s.serviceName, quantity: s.quantity, unitPriceCents: s.unitPriceCents, totalCents: s.totalCents })),
+            products: productLines,
+            allowStockOverride: !!opts?.allowStockOverride,
             discountCents: locked.discountCents,
             stringCogsCents,
             carryOverPaidMethod: locked.paymentStatus === "paid" ? locked.paymentMethod : undefined,
@@ -440,6 +501,9 @@ export async function changeJobStatus(id: string, status: JobStatus, opts?: { al
   } catch (err) {
     if (err instanceof InsufficientStockError) {
       return { ok: false, reason: "insufficient_stock", shortages: [{ role: "main", productLabel: "This string", neededM: err.needed.toFixed(2), availableM: err.available.toFixed(2), unit: "m" }] };
+    }
+    if (err instanceof ProductInsufficientStockError) {
+      return { ok: false, reason: "insufficient_stock", shortages: [{ productLabel: "A product on this job", neededM: String(err.needed), availableM: String(err.available), unit: "unit" }] };
     }
     throw err;
   }
@@ -665,6 +729,7 @@ export interface JobDetail extends StringJob {
   racket: RacketWithSpecs;
   strings: StringJobString[];
   services: StringJobService[];
+  products: StringJobProduct[];
   /** Active (un-reversed) FIFO allocations only — a reversed allocation no
    * longer contributes to this job's displayed COGS, but the row itself is
    * never deleted (still visible in the product's own movement history). */
@@ -686,18 +751,19 @@ export interface JobDetail extends StringJob {
 export async function getJob(id: string): Promise<JobDetail | null> {
   const [job] = await db.select().from(stringJobs).where(eq(stringJobs.id, id)).limit(1);
   if (!job) return null;
-  const [[customer], racketResult, strings, services, allocations, linkedSale] = await Promise.all([
+  const [[customer], racketResult, strings, services, jobProducts, allocations, linkedSale] = await Promise.all([
     db.select().from(customers).where(eq(customers.id, job.customerId)).limit(1),
     getRacket(job.customerRacketId),
     db.select().from(stringJobStrings).where(eq(stringJobStrings.stringJobId, id)),
     db.select().from(stringJobServices).where(eq(stringJobServices.stringJobId, id)),
+    db.select().from(stringJobProducts).where(eq(stringJobProducts.stringJobId, id)),
     db.select().from(stringJobInventoryAllocations).where(and(eq(stringJobInventoryAllocations.stringJobId, id), isNull(stringJobInventoryAllocations.reversedAt))),
     job.saleId ? getSale(job.saleId) : Promise.resolve(null),
   ]);
   if (!customer || !racketResult) return null;
   const stringRevenueCents = services.filter((s) => s.serviceName.trim().toLowerCase() === "string cost").reduce((sum, s) => sum + s.totalCents, 0);
   const stringCogsCents = allocations.reduce((sum, a) => sum + a.cogsAmountCents, 0);
-  return { ...job, customer, racket: racketResult.racket, strings, services, allocations, stringRevenueCents, stringCogsCents, stringGrossProfitCents: stringRevenueCents - stringCogsCents, linkedSale };
+  return { ...job, customer, racket: racketResult.racket, strings, services, products: jobProducts, allocations, stringRevenueCents, stringCogsCents, stringGrossProfitCents: stringRevenueCents - stringCogsCents, linkedSale };
 }
 
 export interface JobHistoryRow {
@@ -785,7 +851,8 @@ async function toPreviousJobSetup(row: StringJob): Promise<PreviousJobSetup> {
     preStretchType: row.preStretchType,
     preStretchPct: row.preStretchPct,
     stringingNotes: row.stringingNotes,
-    finalPriceCents: row.finalPriceCents,
+    // The setup's own price — products bought that day aren't repeated.
+    finalPriceCents: computeFinalPriceCents(services, [], row.discountCents),
   };
 }
 

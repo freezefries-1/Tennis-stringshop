@@ -40,6 +40,7 @@ export default async function EditJobPage({ params }: { params: Promise<{ id: st
       services: job.services.length
         ? job.services.map((s) => ({ serviceName: s.serviceName, quantity: s.quantity, unitPrice: (s.unitPriceCents / 100).toFixed(2), notes: s.notes ?? "" }))
         : [{ serviceName: "", quantity: "1", unitPrice: "", notes: "" }],
+      products: job.products.map((p) => ({ productId: p.productId, label: p.descriptionSnapshot, quantity: String(p.quantity), unitPrice: (p.unitPriceCents / 100).toFixed(2) })),
     },
   };
 

@@ -24,11 +24,29 @@ export interface StringUsageDefaultsView {
 }
 
 export interface StockShortageView {
-  role: "main" | "cross";
+  /** Absent for a retail product on the job — it isn't part of the bed. */
+  role?: "main" | "cross";
   productLabel: string;
   neededM: string;
   availableM: string;
-  unit: "m" | "set";
+  unit: "m" | "set" | "unit";
+  /** Tracked but never received, so there's no batch an override could
+   * draw from — stock has to be received first. */
+  neverReceived?: boolean;
+}
+
+export function shortageText(s: StockShortageView): string {
+  const unit = s.unit === "m" ? "m" : s.unit === "set" ? " sets" : "";
+  const label = s.role ? `${s.productLabel} (${s.role})` : s.productLabel;
+  if (s.neverReceived) return `${label}: no stock has been received yet — receive it from Products first`;
+  return `${label}: needed ${s.neededM}${unit}, only ${s.availableM}${unit} available`;
+}
+
+export interface ProductLineValues {
+  productId: string;
+  label: string;
+  quantity: string;
+  unitPrice: string; // dollars
 }
 
 export interface ServiceLineValues {
@@ -59,6 +77,9 @@ export interface JobFormValues {
   main: StringLineValues;
   cross: StringLineValues;
   services: ServiceLineValues[];
+  /** Retail products bought with this job. Deliberately not copied by
+   * applyRepeatToValues — a past purchase isn't part of the setup. */
+  products: ProductLineValues[];
 }
 
 export interface JobFormState {
@@ -107,6 +128,7 @@ export function emptyJobFormValues(receivedOn: string): JobFormValues {
       { serviceName: "String cost", quantity: "1", unitPrice: "", notes: "" },
       { serviceName: "Stringing labour", quantity: "1", unitPrice: "", notes: "" },
     ],
+    products: [],
   };
 }
 

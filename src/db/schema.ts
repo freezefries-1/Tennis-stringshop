@@ -613,6 +613,22 @@ export const stringJobServices = pgTable("string_job_services", {
   notes: text("notes"),
 });
 
+// Retail products picked on the job form (an overgrip, a dampener) — what
+// the customer is buying along with the stringing. Only a quote until the
+// job completes: createJobSale turns each row into a real 'product' sale
+// item, which is when stock is deducted and COGS/revenue are recorded.
+// From then on the Sale's own lines are the truth and these rows are frozen.
+export const stringJobProducts = pgTable("string_job_products", {
+  id: id(),
+  stringJobId: uuid("string_job_id").notNull().references(() => stringJobs.id, { onDelete: "cascade" }),
+  productId: uuid("product_id").notNull().references(() => products.id),
+  descriptionSnapshot: text("description_snapshot").notNull(),
+  quantity: integer("quantity").notNull(),
+  unitPriceCents: integer("unit_price_cents").notNull(),
+  totalCents: integer("total_cents").notNull(),
+  ...timestamps,
+});
+
 // -- sales (Phase 6) --------------------------------------------------------
 //
 // The financial source of truth from Phase 6 on (brief §26/§70) — a

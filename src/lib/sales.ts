@@ -4,6 +4,7 @@ import { customers, productInventoryMovements, products, saleItems, salePayments
 import {
   allocateProductForSaleItem,
   getProduct,
+  type ProductRow,
   InsufficientStockError as ProductInsufficientStockError,
   previewProductStock,
   reverseAllocationsForSaleItem,
@@ -675,6 +676,9 @@ export interface CreateJobSaleInput {
   stringJobId: string;
   customerId: string;
   services: JobServiceLine[];
+  /** Retail products picked on the job form — become 'product' lines. */
+  products: { productId: string; quantity: number; unitPriceCents: number; totalCents: number }[];
+  allowStockOverride: boolean;
   discountCents: number;
   stringCogsCents: number;
   /** The job's own paymentStatus/paymentMethod from before it had a linked
@@ -704,7 +708,7 @@ export interface CreateJobSaleInput {
  * COGS for now (brief §28), pending a future phase's labour costing. The
  * job's own discountCents maps straight onto the Sale as a fixed discount. */
 export async function createJobSale(tx: DbOrTx, input: CreateJobSaleInput): Promise<Sale> {
-  const subtotalCents = input.services.reduce((sum, s) => sum + s.totalCents, 0);
+  const subtotalCents = [...input.services, ...input.products].reduce((sum, l) => sum + l.totalCents, 0);
   const discountCents = Math.max(0, Math.min(input.discountCents, subtotalCents));
   const totalCents = subtotalCents - discountCents;
   const carryOverPaid = input.carryOverPaidMethod !== undefined && totalCents > 0;
@@ -726,6 +730,11 @@ export async function createJobSale(tx: DbOrTx, input: CreateJobSaleInput): Prom
     .returning();
 
   await insertJobServiceLines(tx, sale.id, input.services, input.stringCogsCents);
+  for (const line of input.products) {
+    const product = await getProduct(line.productId);
+    if (!product) throw new Error("Product not found");
+    await insertProductLine(tx, sale.id, product, line.quantity, line.unitPriceCents, input.allowStockOverride);
+  }
   if (carryOverPaid) {
     await tx.insert(salePayments).values({
       saleId: sale.id,
@@ -817,6 +826,34 @@ export async function resyncJobSale(tx: DbOrTx, saleId: string, services: JobSer
   await recalcSalePaymentStatus(tx, saleId);
 }
 
+/** One retail product line on a job's Sale, with its stock deduction and
+ * COGS — shared by createJobSale (products picked on the job form) and
+ * addItemToSale (added afterwards). Returns the line total. */
+async function insertProductLine(tx: DbOrTx, saleId: string, product: ProductRow, quantity: number, unitPriceCents: number, allowOverride: boolean): Promise<number> {
+  const lineTotalCents = Math.round(unitPriceCents * quantity);
+  const [item] = await tx
+    .insert(saleItems)
+    .values({
+      saleId,
+      itemType: "product",
+      productId: product.id,
+      descriptionSnapshot: [product.brand, product.name, product.variant].filter(Boolean).join(" "),
+      skuSnapshot: product.sku,
+      quantity: String(quantity),
+      standardPriceCentsSnapshot: product.defaultSellingPriceCents ?? 0,
+      unitPriceCents,
+      lineTotalCents,
+      grossProfitCents: lineTotalCents,
+    })
+    .returning();
+
+  const cogsCents = product.trackInventory
+    ? (await allocateProductForSaleItem({ tx, productId: product.id, saleItemId: item.id, quantityNeeded: quantity, allowOverride, saleId })).cogsCents
+    : Math.round((product.costPriceCents ?? 0) * quantity);
+  await tx.update(saleItems).set({ cogsAmountCents: cogsCents, grossProfitCents: lineTotalCents - cogsCents }).where(eq(saleItems.id, item.id));
+  return lineTotalCents;
+}
+
 export type AddItemToSaleResult = { ok: true; sale: Sale } | { ok: false; reason: "sale_locked"; saleCode: string } | { ok: false; reason: "insufficient_stock"; available: number };
 
 /** Adds a retail product line to an already-completed Sale — originally
@@ -845,33 +882,7 @@ export async function addItemToSale(saleId: string, productId: string, quantity:
   const updated = await db.transaction(async (tx) => {
     const product = await getProduct(productId);
     if (!product) throw new Error("Product not found");
-    const unitPriceCents = product.defaultSellingPriceCents ?? 0;
-    const lineTotalCents = Math.round(unitPriceCents * quantity);
-
-    const [item] = await tx
-      .insert(saleItems)
-      .values({
-        saleId,
-        itemType: "product",
-        productId: product.id,
-        descriptionSnapshot: [product.brand, product.name, product.variant].filter(Boolean).join(" "),
-        skuSnapshot: product.sku,
-        quantity: String(quantity),
-        standardPriceCentsSnapshot: unitPriceCents,
-        unitPriceCents,
-        lineTotalCents,
-        grossProfitCents: lineTotalCents,
-      })
-      .returning();
-
-    let cogsCents = 0;
-    if (product.trackInventory) {
-      const result = await allocateProductForSaleItem({ tx, productId, saleItemId: item.id, quantityNeeded: quantity, allowOverride: allowStockOverride, saleId });
-      cogsCents = result.cogsCents;
-    } else {
-      cogsCents = Math.round((product.costPriceCents ?? 0) * quantity);
-    }
-    await tx.update(saleItems).set({ cogsAmountCents: cogsCents, grossProfitCents: lineTotalCents - cogsCents }).where(eq(saleItems.id, item.id));
+    const lineTotalCents = await insertProductLine(tx, saleId, product, quantity, product.defaultSellingPriceCents ?? 0, allowStockOverride);
 
     const subtotalCents = sale.subtotalCents + lineTotalCents;
     const discountCents = resolveDiscountCents(subtotalCents, sale.discountType, sale.discountValue != null ? Number(sale.discountValue) : null);

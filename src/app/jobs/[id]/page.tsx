@@ -31,7 +31,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
   const sameString = main && cross && main.brandSnapshot === cross.brandSnapshot && main.stringNameSnapshot === cross.stringNameSnapshot;
   const sameTension = main?.tension === cross?.tension;
 
-  const subtotalCents = job.services.reduce((sum, s) => sum + s.totalCents, 0);
+  const subtotalCents = [...job.services, ...job.products].reduce((sum, l) => sum + l.totalCents, 0);
 
   // Inventory (and so COGS) is only ever deducted the first time a job
   // reaches "completed" (see changeJobStatus's own comment) — a job still
@@ -256,6 +256,21 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
               }))}
             />
           )}
+
+          {job.products.length ? (
+            <>
+              <div className="lab" style={{ marginTop: 20, marginBottom: 8 }}>
+                Products
+              </div>
+              <SpecList
+                dense
+                items={job.products.map((p) => ({
+                  label: p.descriptionSnapshot + (p.quantity !== 1 ? ` ×${p.quantity}` : ""),
+                  value: <span className="num">{formatCents(p.totalCents)}</span>,
+                }))}
+              />
+            </>
+          ) : null}
 
           <div className="lab" style={{ marginTop: 20, marginBottom: 8 }}>
             Pricing
