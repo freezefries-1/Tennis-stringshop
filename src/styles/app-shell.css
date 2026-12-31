@@ -196,6 +196,7 @@ a.nav-i:hover,a.mnav-i:hover,a.sheet-i:hover,a.row:hover{color:var(--ink-700);bo
 .ccard-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .ccard-name{font-size:15px;font-weight:500;color:var(--ink-900)}
 .ccard-meta{display:flex;flex-wrap:wrap;gap:6px 14px}
+.ccard-meta .row-s{white-space:normal}
 /* Grid, not a non-wrapping flex row — .ccards only ever renders below the
    760px breakpoint, so this never affects desktop, but a plain flex row
    with several stats (the Jobs card has 5: Received, Due, Price, Payment,

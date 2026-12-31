@@ -644,6 +644,12 @@ function stringDisplay(s: StringJobString | undefined): string {
   return [s.brandSnapshot, s.stringNameSnapshot].filter(Boolean).join(" ");
 }
 
+/** With the gauge, for the Jobs list — two spools of the same string often
+ * differ only by gauge, so the name alone doesn't say which one to reach for. */
+function stringDisplayWithGauge(s: StringJobString | undefined): string {
+  return s?.gaugeSnapshot ? `${stringDisplay(s)} ${s.gaugeSnapshot}mm` : stringDisplay(s);
+}
+
 /** Everything the Jobs list needs, fetched in full and searched/filtered/
  * sorted client-side — same pattern as CustomersView/CatalogueView, at the
  * scale a single-stringer business actually runs at. */
@@ -674,8 +680,8 @@ export async function listJobs(): Promise<JobListRow[]> {
       racketCode: r.racketCode,
       racketLabel: r.job.racketLabel,
       setupType: r.job.setupType,
-      mainString: stringDisplay(main),
-      crossString: stringDisplay(cross),
+      mainString: stringDisplayWithGauge(main),
+      crossString: stringDisplayWithGauge(cross),
       mainTension: main?.tension ?? null,
       crossTension: cross?.tension ?? null,
       tensionUnit: main?.tensionUnit ?? cross?.tensionUnit ?? "lb",
